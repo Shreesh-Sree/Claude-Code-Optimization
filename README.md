@@ -8,9 +8,11 @@ Tested on `claude -p "ok" --output-format json`:
 
 | Metric | Before | After | Delta |
 | --- | ---: | ---: | ---: |
-| Cold-start input tokens | 59,289 | 33,935 | **-42.8%** |
-| Cold-start cost (Sonnet) | $0.1928 | $0.0917 | **-52.4%** |
+| Cold-start cache creation | 47,827 | 21,107 | **-55.9%** |
+| Cold-start total input | 59,289 | 39,626 | **-33.2%** |
+| Cold-start cost (Sonnet) | $0.1928 | $0.0868 | **-55.0%** |
 | Startup tools loaded | 575 | < 80 (lazy via `ToolSearch`) | **-86%+** |
+| User skill directories | 287 | 50 curated | **-82.6%** |
 | SessionStart hook errors | 1 (`agent-protocols`) | 0 | **Fixed** |
 
 ## What's Inside

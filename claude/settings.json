@@ -30,7 +30,7 @@
     "shunt@portal": true,
     "elevenlabs@elevenlabs": false,
     "pyright-lsp@claude-plugins-official": true,
-    "browser-use@claude-plugins-official": true
+    "browser-use@claude-plugins-official": false
   },
   "extraKnownMarketplaces": {
     "tokeneconomizer": {
