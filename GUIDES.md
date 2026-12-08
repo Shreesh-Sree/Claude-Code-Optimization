@@ -65,6 +65,9 @@ Unlike MCP tools, skill descriptions are listed in the system prompt even when `
 | Tool / Plugin | Role | Why It Matters |
 | --- | --- | --- |
 | **RTK** (`rtk hook claude`) | Compresses Bash output | Strips noisy `git`, `ls`, and test-runner boilerplate before it enters context. |
+| **Post-Edit Gate** (`post-edit-check`) | `PostToolUse` (`Write\|Edit`) | Auto-formats Go/Python (`gofmt`/`ruff`) and emits concise lint errors only when broken (0 tokens on clean edits). |
+| **`permissions.deny`** | Hard `Read` blocklist | Blocks accidental 50k-token reads of `node_modules`, `dist`, `uv.lock`, `package-lock.json`, `go.sum`, and `.env*`. |
+| **`statusLine`** | Live context bar | Surfaces `[PONYTAIL]`, model, context `%` (green/amber/red), and session cost so you know when to `/compact` or `/clear`. |
 | **Shunt** (`SHUNT_MIN_LINES=250`) | Blocks large file dumps | Forces targeted `offset`/`limit` reads or `rg`/`ast-grep` instead of 1,000-line `Read`s. |
 | **Ponytail** | YAGNI & minimal code | Prevents over-engineering, boilerplate wrappers, and verbose explanations. |
 | **TokenEconomizer** | Repo memory + loop guard | Remembers repo facts across sessions and stops failing retry loops early. |

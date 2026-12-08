@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+# statusline: Shows [PONYTAIL] badge + model + context % + session cost.
+
+input=$(cat)
+
+# Ponytail badge if active
+badge=""
+flag="${CLAUDE_CONFIG_DIR:-$HOME/.claude}/.ponytail-active"
+if [ -f "$flag" ]; then
+  mode=$(head -n1 "$flag" | tr -d '[:space:]')
+  if [ -z "$mode" ] || [ "$mode" = "full" ]; then
+    badge="\033[38;5;108m[PONYTAIL]\033[0m "
+  else
+    color=108
+    [ "$mode" = "ultra" ] && color=173
+    badge="\033[38;5;${color}m[PONYTAIL:$(printf '%s' "$mode" | tr '[:lower:]' '[:upper:]')]\033[0m "
+  fi
+fi
+
+model=$(echo "$input" | jq -r '.model.display_name // "Claude"' 2>/dev/null)
+pct=$(echo "$input" | jq -r '.context_window.used_percentage // 0 | floor' 2>/dev/null)
+cost=$(echo "$input" | jq -r '.cost.total_cost_usd // 0' 2>/dev/null)
+
+ctx_color="\033[32m"
+if [ "${pct:-0}" -ge 70 ] 2>/dev/null; then
+  ctx_color="\033[31m"
+elif [ "${pct:-0}" -ge 50 ] 2>/dev/null; then
+  ctx_color="\033[33m"
+fi
+
+printf '%b%s | ctx %b%s%%\033[0m | $%.3f' "$badge" "$model" "$ctx_color" "${pct:-0}" "${cost:-0}"
