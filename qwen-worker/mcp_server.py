@@ -33,6 +33,10 @@ TOOLS = [
                 "system_prompt": {"type": "string", "description": "Optional custom system prompt"},
                 "model": {"type": "string", "description": "Optional model override"},
                 "max_tokens": {"type": "integer", "description": "Optional max output tokens"},
+                "output_path": {
+                    "type": "string",
+                    "description": "Optional file path to write Qwen's output directly to disk (saves Claude output tokens)",
+                },
             },
             "required": ["prompt"],
         },
@@ -46,6 +50,10 @@ TOOLS = [
                 "file_path": {"type": "string", "description": "Path to the source file to test"},
                 "framework": {"type": "string", "description": "Optional test framework (e.g., pytest, cargo test, jest)"},
                 "instructions": {"type": "string", "description": "Optional extra instructions or edge cases"},
+                "output_path": {
+                    "type": "string",
+                    "description": "Optional test file path to write directly to disk (saves Claude output tokens)",
+                },
             },
             "required": ["file_path"],
         },
@@ -81,6 +89,21 @@ def _read_files(paths: list[str]) -> str:
     return "\n\n".join(sections)
 
 
+def _strip_code_fences(text: str) -> str:
+    lines = text.strip().splitlines()
+    if len(lines) >= 2 and lines[0].startswith("```") and lines[-1].strip() == "```":
+        return "\n".join(lines[1:-1]) + "\n"
+    return text if text.endswith("\n") else text + "\n"
+
+
+def _write_output(output_path: str, text: str) -> str:
+    dest = Path(output_path).expanduser()
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    clean = _strip_code_fences(text)
+    dest.write_text(clean, encoding="utf-8")
+    return f"Wrote {len(clean.splitlines())} lines ({len(clean)} bytes) to {dest}"
+
+
 def _handle_tool_call(name: str, args: dict[str, Any]) -> dict[str, Any]:
     if name == "qwen_list_models":
         data = qwen_client.list_models()
@@ -91,28 +114,46 @@ def _handle_tool_call(name: str, args: dict[str, Any]) -> dict[str, Any]:
     if name == "qwen_generate":
         prompt = args["prompt"]
         file_paths = args.get("file_paths") or []
+        output_path = args.get("output_path")
         user_content = f"{_read_files(file_paths)}\n\n{prompt}" if file_paths else prompt
-        system_prompt = args.get("system_prompt") or "You are an expert software engineer. Return clean, accurate code."
+        default_sys = (
+            "You are an expert software engineer. Return ONLY raw file contents with no markdown code fences or prose."
+            if output_path
+            else "You are an expert software engineer. Return clean, accurate code."
+        )
+        system_prompt = args.get("system_prompt") or default_sys
         resp = qwen_client.chat_completion(
             [{"role": "system", "content": system_prompt}, {"role": "user", "content": user_content}],
             model=args.get("model"),
             max_tokens=args.get("max_tokens"),
         )
-        return {"content": [{"type": "text", "text": qwen_client.extract_text(resp)}]}
+        text = qwen_client.extract_text(resp)
+        if output_path:
+            return {"content": [{"type": "text", "text": _write_output(output_path, text)}]}
+        return {"content": [{"type": "text", "text": text}]}
 
     if name == "qwen_write_tests":
         file_path = args["file_path"]
         framework = args.get("framework") or "the project's standard test framework"
         extra = args.get("instructions") or ""
+        output_path = args.get("output_path")
         context = _read_files([file_path])
         prompt = f"Write thorough unit tests using {framework} for the file above. {extra}".strip()
+        sys_prompt = (
+            "You are an expert test engineer. Output ONLY raw runnable test file contents with no markdown fences or prose."
+            if output_path
+            else "You are an expert test engineer. Output complete, runnable tests."
+        )
         resp = qwen_client.chat_completion(
             [
-                {"role": "system", "content": "You are an expert test engineer. Output complete, runnable tests."},
+                {"role": "system", "content": sys_prompt},
                 {"role": "user", "content": f"{context}\n\n{prompt}"},
             ]
         )
-        return {"content": [{"type": "text", "text": qwen_client.extract_text(resp)}]}
+        text = qwen_client.extract_text(resp)
+        if output_path:
+            return {"content": [{"type": "text", "text": _write_output(output_path, text)}]}
+        return {"content": [{"type": "text", "text": text}]}
 
     if name == "qwen_review_diff":
         focus = args.get("focus") or "bugs, edge cases, and correctness"

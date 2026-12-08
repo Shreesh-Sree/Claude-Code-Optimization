@@ -31,7 +31,29 @@ done
 
 chmod +x "$CLAUDE_DIR/scripts/"*
 
+WITH_QWEN=false
+for arg in "$@"; do
+  [ "$arg" = "--with-qwen" ] && WITH_QWEN=true
+done
+
 echo "Backed up previous files to: $BACKUP_DIR"
+
+if [ "$WITH_QWEN" = true ]; then
+  QWEN_SHARE="$HOME/.local/share/qwen-worker"
+  QWEN_BIN="$HOME/.local/bin"
+  QWEN_CFG="$HOME/.config/qwen-worker"
+  mkdir -p "$QWEN_SHARE" "$QWEN_BIN" "$QWEN_CFG"
+  cp -a "$REPO_DIR/qwen-worker/cli.py" "$REPO_DIR/qwen-worker/mcp_server.py" "$REPO_DIR/qwen-worker/qwen_client.py" "$QWEN_SHARE/"
+  chmod +x "$QWEN_SHARE/cli.py" "$QWEN_SHARE/mcp_server.py"
+  ln -sf "$QWEN_SHARE/cli.py" "$QWEN_BIN/qwen-worker"
+  ln -sf "$QWEN_SHARE/mcp_server.py" "$QWEN_BIN/qwen-worker-mcp"
+  if [ ! -f "$QWEN_CFG/config.env" ]; then
+    cp -a "$REPO_DIR/qwen-worker/config.env.example" "$QWEN_CFG/config.env"
+    chmod 600 "$QWEN_CFG/config.env"
+  fi
+  echo "Installed qwen-worker CLI & MCP to $QWEN_BIN (configure $QWEN_CFG/config.env)."
+fi
+
 echo ""
 echo "Checking recommended CLI tools:"
 for bin in claude jq rtk rg ast-grep repomix gopls pyright-langserver; do
