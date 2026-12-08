@@ -30,8 +30,8 @@ Tested on `claude -p "ok" --output-format json`:
 - **[`claude/AGENTS.md`](claude/AGENTS.md)** — Universal engineering & stack standards (Go 1.26+, Python `uv`/Pydantic v2, TypeScript strict, security/OWASP, minimal code).
 - **[`claude/RTK.md`](claude/RTK.md)** — Output-compression guidance for `rtk`.
 - **[`claude/agents/`](claude/agents/)** — Specialized lightweight subagents (`doc-researcher` & `test-runner` & `code-builder` on Haiku; `code-simplifier` on Opus).
-- **[`claude/commands/`](claude/commands/)** — `/handoff` (clean session reset) and `/clone-website`.
-- **[`claude/scripts/`](claude/scripts/)** — `code-skeleton` (85–95% token reduction for file APIs), `post-edit-check` (silent `gofmt`/`ruff` quality gate), `statusline` (live context/cost bar), and `shunt` hook scripts.
+- **[`claude/commands/`](claude/commands/)** — `/handoff` (clean session reset), `/supervise` (frontier review/hardening over worker diffs), and `/clone-website`.
+- **[`claude/scripts/`](claude/scripts/)** — `code-skeleton` (85–95% token reduction for file APIs), `claude-local` (run Claude Code on self-hosted Ollama open-weight models at $0 API cost), `post-edit-check` (silent `gofmt`/`ruff` quality gate), `statusline` (live context/cost bar), and `shunt` hook scripts.
 
 ## Quick Start
 

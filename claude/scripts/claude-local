@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+# claude-local: Run Claude Code against a self-hosted Ollama open-weight model ($0 API cost).
+# Usage: claude-local [model_name] [extra claude args...]
+
+set -euo pipefail
+
+MODEL="${1:-qwen3-coder}"
+if [ $# -gt 0 ]; then
+  shift
+fi
+
+OLLAMA_URL="${OLLAMA_HOST:-http://localhost:11434}"
+if ! curl -fsS "${OLLAMA_URL}/api/tags" >/dev/null 2>&1; then
+  echo "Ollama is not running at ${OLLAMA_URL}. Start it with: ollama serve" >&2
+  exit 1
+fi
+
+export ANTHROPIC_BASE_URL="$OLLAMA_URL"
+export ANTHROPIC_AUTH_TOKEN="ollama"
+export ANTHROPIC_API_KEY="ollama"
+export CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC="1"
+
+exec claude --model "$MODEL" "$@"
