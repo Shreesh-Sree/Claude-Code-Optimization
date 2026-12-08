@@ -95,3 +95,20 @@ Unlike MCP tools, skill descriptions are listed in the system prompt even when `
 - **Compact early (`CLAUDE_AUTOCOMPACT_PCT_OVERRIDE=60`)**: Or manually run `/compact focus on <current task>` around 50% context.
 - **`/handoff` before resetting**: Summarizes goal, modified files, decisions, and next steps so you can `/clear` cleanly at 0 context cost.
 - **Script over Chat**: For large logs, CSVs, or JSON files, ask Claude to run a `python3`/`jq`/`rg` one-liner rather than reading the raw file into chat.
+
+---
+
+## 7. Tiered Model Routing & Open-Weight Hybrid (Bending Spoons Pattern)
+
+Cutting AI coding spend by 90% while shipping more PRs comes from **routing each task to the cheapest model that can solve it**, and using **frontier models to plan and supervise**:
+
+1. **Tier 1 — Self-Hosted Open-Weight ($0 API cost)**:
+   Use [`claude-local`](claude/scripts/claude-local) to run Claude Code against a local **Ollama** model (`qwen3-coder`, `qwen2.5-coder`, etc.) for drafting, prototyping, and bulk edits:
+   ```bash
+   ollama serve
+   ~/.claude/scripts/claude-local qwen3-coder --dangerously-skip-permissions
+   ```
+2. **Tier 2 — Fast Cloud Subagents (`haiku`)**:
+   `CLAUDE_CODE_SUBAGENT_MODEL=haiku` + `doc-researcher` / `code-builder` / `test-runner` handle 80% of file exploration, boilerplate scaffolding, and test execution at a fraction of Sonnet/Opus cost.
+3. **Tier 3 — Frontier Supervisor (Sonnet / Opus + `/supervise`)**:
+   Switch to your frontier session and run `/supervise` to review `git diff`, catch security/concurrency bugs, simplify with `code-simplifier`, and verify with `test-runner`.
