@@ -78,15 +78,20 @@ def list_models(cfg: dict[str, str] | None = None) -> dict[str, Any]:
 
 
 def resolve_model(model: str | None = None, cfg: dict[str, str] | None = None) -> str:
-    """Return explicit model or auto-detect the currently served model from /v1/models."""
+    """Return explicit model or auto-detect the currently served/loaded model from /v1/models."""
     cfg = cfg or load_config()
     chosen = (model or cfg.get("QWEN_MODEL", "")).strip()
     if chosen and chosen.lower() != "auto":
         return chosen
     models_resp = list_models(cfg)
     models = models_resp.get("data") or []
-    if not models or not models[0].get("id"):
+    if not models:
         raise RuntimeError("No models returned by /v1/models; set QWEN_MODEL explicitly or check server.")
+    for m in models:
+        if m.get("id") and (m.get("loaded") is True or (m.get("status") or {}).get("value") == "loaded"):
+            return str(m["id"])
+    if not models[0].get("id"):
+        raise RuntimeError("No valid model id returned by /v1/models; set QWEN_MODEL explicitly.")
     return str(models[0]["id"])
 
 
@@ -110,7 +115,7 @@ def chat_completion(
         "model": chosen_model,
         "messages": messages,
         "temperature": temperature if temperature is not None else float(cfg.get("QWEN_TEMPERATURE", "0.2")),
-        "max_tokens": max_tokens if max_tokens is not None else int(cfg.get("QWEN_MAX_TOKENS", "4096")),
+        "max_tokens": max_tokens if max_tokens is not None else int(cfg.get("QWEN_MAX_TOKENS", "16384")),
     }
 
     url = _normalize_v1_url(base_url, "chat/completions")
@@ -133,9 +138,30 @@ def chat_completion(
 
 
 def extract_text(response: dict[str, Any]) -> str:
-    """Extract assistant text from an OpenAI chat completion response."""
+    """Extract assistant text from an OpenAI chat completion response, handling reasoning models."""
     choices = response.get("choices") or []
     if not choices:
-        return json.dumps(response, indent=2)
-    msg = choices[0].get("message") or {}
-    return (msg.get("content") or "").strip()
+        raise RuntimeError(f"Qwen returned no choices: {json.dumps(response)[:500]}")
+    choice = choices[0]
+    msg = choice.get("message") or {}
+    finish_reason = choice.get("finish_reason")
+    content = (msg.get("content") or "").strip()
+
+    # Strip inline <think>...</think> blocks when final answer follows
+    if "</think>" in content:
+        after_think = content.split("</think>", 1)[1].strip()
+        if after_think:
+            return after_think
+
+    if content:
+        return content
+
+    reasoning = (msg.get("reasoning_content") or msg.get("reasoning") or "").strip()
+    if finish_reason == "length":
+        raise RuntimeError(
+            "Qwen exhausted max_tokens during reasoning before emitting content (finish_reason=length). "
+            "Increase max_tokens or split the task into a smaller prompt."
+        )
+    if reasoning:
+        return reasoning
+    raise RuntimeError(f"Qwen returned empty content (finish_reason={finish_reason!r}).")
