@@ -1,0 +1,74 @@
+{
+  "env": {
+    "SHUNT_MIN_LINES": "250",
+    "ENABLE_CLAUDEAI_MCP_SERVERS": "false",
+    "ENABLE_TOOL_SEARCH": "true",
+    "CLAUDE_AUTOCOMPACT_PCT_OVERRIDE": "60"
+  },
+  "model": "sonnet",
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "rtk hook claude"
+          }
+        ]
+      }
+    ]
+  },
+  "enabledPlugins": {
+    "context7@claude-plugins-official": false,
+    "feature-dev@claude-plugins-official": false,
+    "typescript-lsp@claude-plugins-official": false,
+    "gopls-lsp@claude-plugins-official": true,
+    "frontend-design@claude-plugins-official": true,
+    "tokeneconomizer@tokeneconomizer": true,
+    "ponytail@ponytail": true,
+    "shunt@portal": true,
+    "elevenlabs@elevenlabs": false,
+    "pyright-lsp@claude-plugins-official": true,
+    "browser-use@claude-plugins-official": true
+  },
+  "extraKnownMarketplaces": {
+    "tokeneconomizer": {
+      "source": {
+        "source": "git",
+        "url": "https://github.com/microsoft/TokenEconomizer.git"
+      }
+    },
+    "ponytail": {
+      "source": {
+        "source": "github",
+        "repo": "DietrichGebert/ponytail"
+      }
+    },
+    "portal": {
+      "source": {
+        "source": "github",
+        "repo": "spotify/portal-ai-plugins"
+      }
+    },
+    "elevenlabs": {
+      "source": {
+        "source": "github",
+        "repo": "elevenlabs/plugin"
+      }
+    }
+  },
+  "modelSettings": {
+    "claude-haiku-5-5": {
+      "effortLevel": "low"
+    },
+    "claude-sonnet-5-5": {
+      "effortLevel": "medium"
+    },
+    "claude-opus-5-5": {
+      "effortLevel": "medium"
+    }
+  },
+  "skipDangerousModePermissionPrompt": true,
+  "theme": "dark"
+}

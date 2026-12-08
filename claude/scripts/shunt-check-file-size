@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+MIN_LINES="${SHUNT_MIN_LINES:-350}"
+case "$MIN_LINES" in ''|*[!0-9]*) MIN_LINES=350 ;; esac
+
+input=$(cat)
+file_path=$(echo "$input" | jq -r '.tool_input.file_path // empty')
+offset=$(echo "$input" | jq -r '.tool_input.offset // empty')
+limit=$(echo "$input" | jq -r '.tool_input.limit // empty')
+
+# Allow targeted reads (offset or limit set)
+if [ -n "$offset" ] || [ -n "$limit" ]; then
+  echo '{"decision": "approve"}'
+  exit 0
+fi
+
+if [ -z "$file_path" ] || [ ! -f "$file_path" ]; then
+  echo '{"decision": "approve"}'
+  exit 0
+fi
+
+lines=$(wc -l < "$file_path" 2>/dev/null | tr -d ' ' || echo "0")
+if [ "$lines" -le "$MIN_LINES" ]; then
+  echo '{"decision": "approve"}'
+  exit 0
+fi
+
+echo "{\"decision\": \"block\", \"reason\": \"File is ${lines} lines (Spotify shunt threshold: ${MIN_LINES}). Blocked to save token context. Re-read with offset/limit for just the function/section you need, or use ast-grep / rg -n.\"}"
