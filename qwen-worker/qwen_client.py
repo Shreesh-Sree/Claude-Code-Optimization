@@ -50,6 +50,7 @@ def _build_headers(api_key: str) -> dict[str, str]:
     headers = {
         "Content-Type": "application/json",
         "Accept": "application/json",
+        "User-Agent": "qwen-worker/1.0",
     }
     if api_key and api_key != "CHANGE_ME":
         headers["Authorization"] = f"Bearer {api_key}"
