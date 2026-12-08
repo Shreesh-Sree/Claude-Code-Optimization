@@ -1,0 +1,48 @@
+# Claude Code Optimization
+
+A production-tested Claude Code configuration stack engineered for **minimal token consumption** and **first-class code quality**.
+
+## Measured Results
+
+Tested on `claude -p "ok" --output-format json`:
+
+| Metric | Before | After | Delta |
+| --- | ---: | ---: | ---: |
+| Cold-start input tokens | 59,289 | 33,935 | **-42.8%** |
+| Cold-start cost (Sonnet) | $0.1928 | $0.0917 | **-52.4%** |
+| Startup tools loaded | 575 | < 80 (lazy via `ToolSearch`) | **-86%+** |
+| SessionStart hook errors | 1 (`agent-protocols`) | 0 | **Fixed** |
+
+## What's Inside
+
+- **[`claude/settings.json`](claude/settings.json)** — Core tuning:
+  - `ENABLE_CLAUDEAI_MCP_SERVERS=false`: Stops syncing web `claude.ai` MCP connectors (e.g., Adobe, Cowork SaaS tools) into CLI sessions.
+  - `ENABLE_TOOL_SEARCH=true`: Defers MCP tool JSON schemas so they load on demand via `ToolSearch` instead of every turn.
+  - `CLAUDE_AUTOCOMPACT_PCT_OVERRIDE=60`: Triggers compaction at 60% context to prevent context rot and runaway per-turn cache costs.
+  - `SHUNT_MIN_LINES=250`: Blocks accidental full-file dumps over 250 lines.
+  - **Hooks & Plugins**: `rtk` (`PreToolUse: Bash` output compression), `shunt` (file-read guardrails), `ponytail` (YAGNI / stdlib-first / minimal-line discipline), `tokeneconomizer` (learned repo facts + failure-loop guard), `pyright-lsp`, and `gopls-lsp`.
+- **[`claude/CLAUDE.md`](claude/CLAUDE.md)** — Lean (~20-line) Claude Code directives: targeted reads, script-over-chat for large files/logs, filtered test outputs, subagent delegation, and LSP/test verification.
+- **[`claude/AGENTS.md`](claude/AGENTS.md)** — Universal engineering & stack standards (Go 1.26+, Python `uv`/Pydantic v2, TypeScript strict, security/OWASP, minimal code).
+- **[`claude/RTK.md`](claude/RTK.md)** — Output-compression guidance for `rtk`.
+- **[`claude/agents/`](claude/agents/)** — Specialized lightweight subagents (`doc-researcher` & `test-runner` & `code-builder` on Haiku; `code-simplifier` on Opus).
+- **[`claude/commands/`](claude/commands/)** — `/handoff` (clean session reset) and `/clone-website`.
+- **[`claude/scripts/`](claude/scripts/)** — `code-skeleton` (85–95% token reduction for file APIs) + `shunt` hook scripts.
+
+## Quick Start
+
+```bash
+git clone https://github.com/Shreesh-Sree/Claude-Code-Optimization.git
+cd Claude-Code-Optimization
+chmod +x install.sh
+./install.sh
+```
+
+The installer automatically backs up your existing `~/.claude` files to `~/.claude/backups/` before copying anything.
+
+## Guides
+
+See **[GUIDES.md](GUIDES.md)** for the full breakdown of:
+- Why tokens blow up in Claude Code (and how to measure yours)
+- Plugin, MCP, and Skills hygiene
+- Daily workflow (`/clear`, `/compact`, `/handoff`, subagents, script-over-chat)
+- Code quality enforcement (LSPs, `ponytail`, `shunt`, `rtk`, `ast-grep`)

@@ -1,0 +1,94 @@
+# Claude Code Optimization Guide
+
+A practical playbook for cutting Claude Code token usage by 40–70% while improving code quality and eliminating context rot.
+
+---
+
+## 1. Measure Your Baseline First
+
+Before changing anything, measure your cold-start token footprint:
+
+```bash
+claude -p "ok" --output-format json --dangerously-skip-permissions | python3 -c '
+import sys, json
+d = json.load(sys.stdin)
+u = d.get("usage", {})
+total = u.get("input_tokens", 0) + u.get("cache_creation_input_tokens", 0) + u.get("cache_read_input_tokens", 0)
+print("total_input_tokens:", total, "cost_usd:", d.get("total_cost_usd"))
+'
+```
+
+Inside an interactive session, run `/context` and `/mcp` to see exactly what is eating your context window.
+
+---
+
+## 2. Eliminate Hidden Startup Token Taxes
+
+### A. Disable Web `claude.ai` MCP Sync
+If you use claude.ai web connectors (Adobe, Slack, Notion, etc.), Claude Code syncs them into CLI sessions by default—injecting hundreds of tool schemas into every turn.
+```json
+"env": {
+  "ENABLE_CLAUDEAI_MCP_SERVERS": "false"
+}
+```
+
+### B. Force Lazy MCP Tool Loading
+Even local MCPs (Playwright, Firecrawl, AWS, etc.) inject full JSON schemas upfront unless deferred. Setting `ENABLE_TOOL_SEARCH` to `"true"` loads schemas on demand via `ToolSearch`:
+```json
+"env": {
+  "ENABLE_TOOL_SEARCH": "true"
+}
+```
+*(Tip: keep only 1 browser MCP active at a time in `~/.claude.json` instead of 3–4 overlapping ones.)*
+
+### C. Disable Unused `@synced` Cowork Plugins
+If you have Cowork/claude.ai plugins synced into `~/.claude/plugins/synced/` (such as `bio-research`, `sales`, `finance`, `legal`, `marketing`, `carta-cap-table`, `wix`, `canva`, etc.), disable them:
+```bash
+claude plugin disable <plugin-name>@synced
+```
+
+### D. Keep `~/.claude/skills/` Lean
+Unlike MCP tools, skill descriptions are listed in the system prompt even when `ENABLE_TOOL_SEARCH=true`. Having 200+ unused skills in `~/.claude/skills/` costs ~10k+ tokens on every session start. Periodically remove skill packs you don't actively use.
+
+---
+
+## 3. Keep `CLAUDE.md` & `AGENTS.md` Deduplicated
+
+- **`CLAUDE.md` is loaded on every turn.** Keep it under ~50 lines—only Claude Code-specific workflow rules, build/test commands, and non-obvious repo gotchas.
+- **Avoid repeating `AGENTS.md` inside `CLAUDE.md`.** Claude Code's built-in `cc-plugin-agents-md` already loads `AGENTS.md`.
+- **Enforce hard rules with Hooks, not prose.** Use `shunt` / `PreToolUse` hooks for zero-exception rules instead of long paragraphs begging the model not to read huge files.
+
+---
+
+## 4. The Token-Saving Tool Stack
+
+| Tool / Plugin | Role | Why It Matters |
+| --- | --- | --- |
+| **RTK** (`rtk hook claude`) | Compresses Bash output | Strips noisy `git`, `ls`, and test-runner boilerplate before it enters context. |
+| **Shunt** (`SHUNT_MIN_LINES=250`) | Blocks large file dumps | Forces targeted `offset`/`limit` reads or `rg`/`ast-grep` instead of 1,000-line `Read`s. |
+| **Ponytail** | YAGNI & minimal code | Prevents over-engineering, boilerplate wrappers, and verbose explanations. |
+| **TokenEconomizer** | Repo memory + loop guard | Remembers repo facts across sessions and stops failing retry loops early. |
+| **`code-skeleton`** | Signature extractor | Extracts types, interfaces, and function headers with 85–95% fewer tokens. |
+| **`ast-grep`** | Structural code search | Finds exact AST patterns across Go/TS/Python without regex false positives. |
+| **`repomix --compress`** | Subsystem skeletons | Packs multi-file interfaces without implementation bodies. |
+
+---
+
+## 5. First-Class Code Quality
+
+1. **Enable Language Servers (`gopls-lsp`, `pyright-lsp`)**: Gives Claude Code instant compiler/type diagnostics after edits without burning turns on full builds.
+2. **Use Haiku Subagents for Bulk Work**:
+   - `doc-researcher` (`model: haiku`): Reads 10+ files or docs in an isolated context and returns only structured bullets.
+   - `test-runner` (`model: haiku`): Runs tests and returns only failing assertions/diffs.
+   - `code-builder` (`model: haiku`): Scaffolds boilerplate from exact specs.
+3. **Use `code-simplifier` (`model: claude-opus-4-6`)** after complex changes to refine clarity without changing behavior.
+4. **Enforce Verification**: Always run targeted unit tests and linters (`golangci-lint`, `ruff`, `eslint`) before finishing.
+
+---
+
+## 6. Daily Session Hygiene
+
+- **`/clear` between unrelated tasks**: Never run one marathon session across multiple features.
+- **Compact early (`CLAUDE_AUTOCOMPACT_PCT_OVERRIDE=60`)**: Or manually run `/compact focus on <current task>` around 50% context.
+- **`/handoff` before resetting**: Summarizes goal, modified files, decisions, and next steps so you can `/clear` cleanly at 0 context cost.
+- **Script over Chat**: For large logs, CSVs, or JSON files, ask Claude to run a `python3`/`jq`/`rg` one-liner rather than reading the raw file into chat.
