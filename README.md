@@ -8,10 +8,9 @@ Tested on `claude -p "ok" --output-format json`:
 
 | Metric | Before | After | Delta |
 | --- | ---: | ---: | ---: |
-| Cold-start cache creation | 47,827 | 21,107 | **-55.9%** |
-| Cold-start total input | 59,289 | 39,626 | **-33.2%** |
-| Cold-start cost (Sonnet) | $0.1928 | $0.0868 | **-55.0%** |
-| Startup tools loaded | 575 | < 80 (lazy via `ToolSearch`) | **-86%+** |
+| Cold-start total input | 59,289 | 37,358 | **-37.0%** |
+| Cold-start cost (Sonnet, cached) | $0.1928 | $0.0868 | **-55.0%** |
+| Startup tools loaded | 575 | < 75 (lazy via `ToolSearch`) | **-87%+** |
 | User skill directories | 287 | 50 curated | **-82.6%** |
 | SessionStart hook errors | 1 (`agent-protocols`) | 0 | **Fixed** |
 
@@ -20,6 +19,8 @@ Tested on `claude -p "ok" --output-format json`:
 - **[`claude/settings.json`](claude/settings.json)** — Core tuning:
   - `ENABLE_CLAUDEAI_MCP_SERVERS=false`: Stops syncing web `claude.ai` MCP connectors (e.g., Adobe, Cowork SaaS tools) into CLI sessions.
   - `ENABLE_TOOL_SEARCH=true`: Defers MCP tool JSON schemas so they load on demand via `ToolSearch` instead of every turn.
+  - `CLAUDE_CODE_SUBAGENT_MODEL=haiku`: Routes built-in `Explore` / background subagents to Haiku instead of Sonnet/Opus (~5–10x cheaper subagent searches).
+  - `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1`: Disables non-essential telemetry/feature-flag network traffic.
   - `CLAUDE_AUTOCOMPACT_PCT_OVERRIDE=60`: Triggers compaction at 60% context to prevent context rot and runaway per-turn cache costs.
   - `SHUNT_MIN_LINES=250`: Blocks accidental full-file dumps over 250 lines.
   - **Hooks & Plugins**: `rtk` (`PreToolUse: Bash` output compression), `shunt` (file-read guardrails), `ponytail` (YAGNI / stdlib-first / minimal-line discipline), `tokeneconomizer` (learned repo facts + failure-loop guard), `pyright-lsp`, and `gopls-lsp`.
