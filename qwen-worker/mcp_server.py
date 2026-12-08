@@ -97,9 +97,11 @@ def _strip_code_fences(text: str) -> str:
 
 
 def _write_output(output_path: str, text: str) -> str:
+    clean = _strip_code_fences(text)
+    if not clean.strip():
+        raise RuntimeError(f"Refusing to write empty output to {output_path}")
     dest = Path(output_path).expanduser()
     dest.parent.mkdir(parents=True, exist_ok=True)
-    clean = _strip_code_fences(text)
     dest.write_text(clean, encoding="utf-8")
     return f"Wrote {len(clean.splitlines())} lines ({len(clean)} bytes) to {dest}"
 
