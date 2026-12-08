@@ -32,6 +32,7 @@ Tested on `claude -p "ok" --output-format json`:
 - **[`claude/agents/`](claude/agents/)** — Specialized lightweight subagents (`doc-researcher` & `test-runner` & `code-builder` on Haiku; `code-simplifier` on Opus).
 - **[`claude/commands/`](claude/commands/)** — `/handoff` (clean session reset), `/supervise` (frontier review/hardening over worker diffs), and `/clone-website`.
 - **[`claude/scripts/`](claude/scripts/)** — `code-skeleton` (85–95% token reduction for file APIs), `claude-local` (run Claude Code on self-hosted Ollama open-weight models at $0 API cost), `post-edit-check` (silent `gofmt`/`ruff` quality gate), `statusline` (live context/cost bar), and `shunt` hook scripts.
+- **[`qwen-worker/`](qwen-worker/)** — Pure Python stdlib CLI + MCP server (`qwen_generate`, `qwen_write_tests`, `qwen_review_diff`, `qwen_list_models`) with `QWEN_MODEL=auto` dynamic model discovery for self-hosted Unsloth/vLLM/OpenAI-compatible endpoints.
 
 ## Quick Start
 
