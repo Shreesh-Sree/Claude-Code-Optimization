@@ -102,12 +102,8 @@ Unlike MCP tools, skill descriptions are listed in the system prompt even when `
 
 Cutting AI coding spend by 90% while shipping more PRs comes from **routing each task to the cheapest model that can solve it**, and using **frontier models to plan and supervise**:
 
-1. **Tier 1 — Self-Hosted Open-Weight ($0 API cost)**:
-   Use [`claude-local`](claude/scripts/claude-local) to run Claude Code against a local **Ollama** model (`qwen3-coder`, `qwen2.5-coder`, etc.) for drafting, prototyping, and bulk edits:
-   ```bash
-   ollama serve
-   ~/.claude/scripts/claude-local qwen3-coder --dangerously-skip-permissions
-   ```
+1. **Tier 1 — Self-Hosted Open-Weight ($0 Claude quota)**:
+   Use [`qwen-worker`](qwen-worker/) (MCP tools `qwen_generate`, `qwen_write_tests`, `qwen_review_diff` inside Claude Code, or the `qwen-worker` CLI) against your Unsloth/vLLM server for code generation, unit tests, boilerplate, and first-pass diff reviews—or [`claude-local`](claude/scripts/claude-local) for standalone Ollama sessions.
 2. **Tier 2 — Fast Cloud Subagents (`haiku`)**:
    `CLAUDE_CODE_SUBAGENT_MODEL=haiku` + `doc-researcher` / `code-builder` / `test-runner` handle 80% of file exploration, boilerplate scaffolding, and test execution at a fraction of Sonnet/Opus cost.
 3. **Tier 3 — Frontier Supervisor (Sonnet / Opus + `/supervise`)**:
