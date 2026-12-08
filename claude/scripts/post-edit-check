@@ -1,0 +1,37 @@
+#!/usr/bin/env bash
+# post-edit-check: Fast, silent-on-success formatter & linter for Write|Edit hooks.
+# Emits {} on clean edits (0 extra tokens); surfaces concise lint errors only when found.
+
+input=$(cat)
+file_path=$(echo "$input" | jq -r '.tool_input.file_path // empty')
+
+if [ -z "$file_path" ] || [ ! -f "$file_path" ]; then
+  echo '{}'
+  exit 0
+fi
+
+err=""
+case "$file_path" in
+  *.go)
+    if command -v gofmt >/dev/null 2>&1; then
+      gofmt -w "$file_path" 2>/dev/null || true
+    fi
+    ;;
+  *.py)
+    if command -v ruff >/dev/null 2>&1; then
+      ruff format --quiet "$file_path" 2>/dev/null || true
+      err=$(ruff check --output-format=concise --no-fix "$file_path" 2>/dev/null | head -n 15)
+    fi
+    ;;
+esac
+
+if [ -n "$err" ]; then
+  jq -n --arg msg "Lint issues in $file_path:\n$err" '{
+    hookSpecificOutput: {
+      hookEventName: "PostToolUse",
+      additionalContext: $msg
+    }
+  }'
+else
+  echo '{}'
+fi

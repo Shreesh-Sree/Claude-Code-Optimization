@@ -23,13 +23,15 @@ Tested on `claude -p "ok" --output-format json`:
   - `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1`: Disables non-essential telemetry/feature-flag network traffic.
   - `CLAUDE_AUTOCOMPACT_PCT_OVERRIDE=60`: Triggers compaction at 60% context to prevent context rot and runaway per-turn cache costs.
   - `SHUNT_MIN_LINES=250`: Blocks accidental full-file dumps over 250 lines.
-  - **Hooks & Plugins**: `rtk` (`PreToolUse: Bash` output compression), `shunt` (file-read guardrails), `ponytail` (YAGNI / stdlib-first / minimal-line discipline), `tokeneconomizer` (learned repo facts + failure-loop guard), `pyright-lsp`, and `gopls-lsp`.
+  - **Hooks & Plugins**: `rtk` (`PreToolUse: Bash` output compression), `post-edit-check` (`PostToolUse: Write|Edit` auto-format with `gofmt`/`ruff` and concise lint feedback), `shunt` (file-read guardrails), `ponytail` (YAGNI / stdlib-first / minimal-line discipline), `tokeneconomizer` (learned repo facts + failure-loop guard), `pyright-lsp`, and `gopls-lsp`.
+  - **`permissions.deny`**: Hard-blocks `Read` on `node_modules`, `dist`, `build`, `.next`, `coverage`, `__pycache__`, `.venv`, lockfiles (`package-lock.json`, `pnpm-lock.yaml`, `yarn.lock`, `uv.lock`, `go.sum`), and `.env*` files.
+  - **`statusLine`**: Live `[PONYTAIL]` badge, active model, color-coded context `%`, and session cost.
 - **[`claude/CLAUDE.md`](claude/CLAUDE.md)** — Lean (~20-line) Claude Code directives: targeted reads, script-over-chat for large files/logs, filtered test outputs, subagent delegation, and LSP/test verification.
 - **[`claude/AGENTS.md`](claude/AGENTS.md)** — Universal engineering & stack standards (Go 1.26+, Python `uv`/Pydantic v2, TypeScript strict, security/OWASP, minimal code).
 - **[`claude/RTK.md`](claude/RTK.md)** — Output-compression guidance for `rtk`.
 - **[`claude/agents/`](claude/agents/)** — Specialized lightweight subagents (`doc-researcher` & `test-runner` & `code-builder` on Haiku; `code-simplifier` on Opus).
 - **[`claude/commands/`](claude/commands/)** — `/handoff` (clean session reset) and `/clone-website`.
-- **[`claude/scripts/`](claude/scripts/)** — `code-skeleton` (85–95% token reduction for file APIs) + `shunt` hook scripts.
+- **[`claude/scripts/`](claude/scripts/)** — `code-skeleton` (85–95% token reduction for file APIs), `post-edit-check` (silent `gofmt`/`ruff` quality gate), `statusline` (live context/cost bar), and `shunt` hook scripts.
 
 ## Quick Start
 
