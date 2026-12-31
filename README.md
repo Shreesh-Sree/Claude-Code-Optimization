@@ -14,6 +14,7 @@ Tested on `claude -p "ok" --output-format json`:
 | Startup tools loaded | 575 | 23 | **-96%** |
 | User skill directories | 287 | 3 curated | **-99%** |
 | SessionStart hook errors | 1 (`agent-protocols`) | 0 | **Fixed** |
+| `~/.claude` on disk | 2.1G | 1.1G | **-48%** |
 
 Every number above is measured, not estimated — see [GUIDES.md §9](GUIDES.md#9-measuring-the-floor-find-your-real-cost) for the cache-busted probe method, the per-component cost table, and the `~/.claude` state-cleanup pass (2.1G → 1.2G).
 

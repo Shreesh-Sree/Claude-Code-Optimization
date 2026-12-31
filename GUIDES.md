@@ -175,7 +175,21 @@ State accumulates fast and slows `--resume` and plugin scans without costing a s
 | Big session `.jsonl` logs (>5M, archived) | 902M | gzip → 429M |
 | Dead project entries in `.claude.json` | 18 | prune |
 
-`~/.claude`: **2.1G → 1.2G**. Gzipping archived session logs is safe — only recent sessions are read plain.
+`~/.claude`: **2.1G → 1.1G**. Gzipping archived session logs is safe — only recent sessions are read plain.
+
+### Compacting session logs (the 62% problem)
+
+Profiling a 506MB session log showed where the bytes actually are:
+
+| Line type | Share | Keep? |
+| --- | ---: | --- |
+| `user` (tool results echoed back) | 62% | yes — the conversation |
+| `api-request-blob` / `-shape` / `-route` | 15% | **no** — request bookkeeping, replayed every turn |
+| `assistant` | 11% | yes |
+| `attachment` | 7.5% | yes |
+| `call-started`, `ai-title`, `last-prompt`, `queue-operation` | 4% | **no** |
+
+Stripping the bookkeeping types cut one log 260MB → 214MB and another 114MB → 90MB with zero loss of conversation. The reason sessions grow so fast: **tool results are re-sent on every turn**, so a long session's log is quadratic in its own length. That is the same fact that makes `cache_read` dominate your bill — and the reason `/clear` beats `/compact` for a genuinely finished task.
 
 Two lessons that generalize:
 
