@@ -34,7 +34,8 @@
       "TaskStop",
       "ReportFindings"
     ],
-    "defaultMode": "auto"
+    "defaultMode": "auto",
+    "blockWritesOutsideWorkingDirectories": true
   },
   "model": "sonnet",
   "skillOverrides": {
@@ -129,6 +130,17 @@
             "type": "command",
             "command": "bash ~/.claude/scripts/stop-check",
             "timeout": 60
+          }
+        ]
+      }
+    ],
+    "Notification": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash ~/.claude/scripts/notify",
+            "timeout": 10
           }
         ]
       }

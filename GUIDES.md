@@ -365,7 +365,67 @@ Remember the cache rule: **each model and each effort level has its own cache.**
 
 ---
 
-## 11. Windows Support
+## 11. Community Tools Worth Installing
+
+The ecosystem has consolidated around a few tools that earn their place. From the community indexes ([awesome-claude-code](https://github.com/hesreallyhim/awesome-claude-code), [awesome-claude-code-subagents](https://github.com/VoltAgent/awesome-claude-code-subagents)) and the 2026 roundups, these are the ones that survived scrutiny:
+
+| Tool | What it does | Verdict here |
+| --- | --- | --- |
+| **[ccusage](https://github.com/ccusage/ccusage)** | Reads local session logs; reports tokens and cost by day, week, month, session, and 5-hour billing window | **Installed.** The only tool that answers *"what did this actually cost?"* from data, not vibes |
+| **[Context7](https://github.com/upstash/context7)** | Live, version-correct docs on demand | Already referenced in `AGENTS.md` as the version-check tool |
+| **[ccstatusline](https://github.com/sirmalloc/ccstatusline)** | Customizable status line | Redundant — `scripts/statusline` already shows badge, model, context %, and cost |
+| **[Superpowers](https://github.com/obra/superpowers)** | Skills framework: planning, TDD, debugging pipelines | Overlaps `ponytail` + the haiku agents; two orchestration frameworks fight over conventions |
+| **[ruflo](https://github.com/ruvnet/ruflo) / BMAD** | Multi-agent orchestration swarms | Overkill — `cc-local` already queues jobs on the server |
+| **[serena](https://github.com/oraios/serena)** | Semantic code retrieval via a language server | Worth a look on monorepos; `graphify` covers codebase comprehension here |
+
+### ccusage: the receipts
+
+```bash
+npm install -g ccusage        # or: npx ccusage
+ccusage daily                 # tokens + cost by day
+ccusage session --decode      # per-session breakdown
+ccusage weekly                # 5-hour billing windows
+```
+
+It reads `~/.claude/projects/**/*.jsonl` — the same logs the rest of this setup manages — so it needs no configuration. Aliases worth having:
+
+```bash
+alias ccu='ccusage'
+alias ccud='ccusage daily'
+alias ccus='ccusage session --decode'
+alias ccuw='ccusage weekly'
+```
+
+On this machine it reported **4.39B total tokens, $1,026 lifetime, and a 97.9% cache hit rate** — which is the number that justifies the whole optimization effort. When cache reads are 98% of input, every token you keep *out* of the prefix is worth 10x what it looks like.
+
+### The Notification hook (NixOS has no `notify-send`)
+
+```json
+"hooks": { "Notification": [ { "hooks": [ { "type": "command",
+  "command": "bash ~/.claude/scripts/notify", "timeout": 10 } ] } ] }
+```
+
+The script tries `notify-send`, falls back to `dbus-send` against `org.freedesktop.Notifications`, and finally to a terminal bell (`\a`). Without it you find out Claude finished ten minutes after it finished.
+
+### `blockWritesOutsideWorkingDirectories` — a setting, not a hook
+
+```json
+"permissions": { "blockWritesOutsideWorkingDirectories": true }
+```
+
+Makes `Write`, `Edit`, and `NotebookEdit` refuse paths outside your working directories in every permission mode. It does not cover shell commands, so keep the `Bash` hook for those.
+
+### The rule the community agrees on
+
+> *"More tools is not better. Every MCP server you connect adds its tools to the list Claude has to choose from on each turn, and past a point that longer menu actively degrades tool-selection accuracy."*
+
+Start with three or four. Add more only when a real workflow demands it. This setup ended at **one MCP server** (`cc-local`) and **one plugin** (ponytail) after measuring — which is the opposite of the default install, and the reason it works.
+
+One caveat the roundups skip: **an MCP server is a privileged extension.** It runs with your permissions and can read files, execute commands, and reach the network. Anthropic's own Git MCP server shipped three CVEs (a path-validation bypass, an unrestricted init, and an argument injection) that chained into RCE through a prompt injection. Vet before you connect.
+
+---
+
+## 12. Windows Support
 
 Everything in this stack runs on Windows 11 through **Git Bash** (bundled with Git for Windows); no WSL required.
 

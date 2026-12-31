@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+# Notification hook: tell me when Claude needs attention and I am in another window.
+# NixOS has no notify-send; use dbus-send directly, falling back to a terminal bell.
+input=$(cat)
+msg=$(echo "$input" | jq -r '.message // "Claude Code needs attention"' | head -c 200)
+
+if command -v notify-send >/dev/null 2>&1; then
+  notify-send "Claude Code" "$msg"
+elif command -v dbus-send >/dev/null 2>&1; then
+  dbus-send --session --print-reply --dest=org.freedesktop.Notifications \
+    /org/freedesktop/Notifications org.freedesktop.Notifications.Notify \
+    string:"Claude Code" uint32:0 string:"org.freedesktop.Notification" string:"Claude Code" string:"$msg" \
+    array:string: dict:string:variant: int32:5000 >/dev/null 2>&1 || printf '\a'
+else
+  printf '\a'
+fi
