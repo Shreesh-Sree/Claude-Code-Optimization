@@ -26,7 +26,11 @@
       "Read(**/package-lock.json)",
       "Read(**/pnpm-lock.yaml)",
       "Read(**/uv.lock)",
-      "Read(**/yarn.lock)"
+      "Read(**/yarn.lock)",
+      "ScheduleWakeup",
+      "Monitor",
+      "TaskStop",
+      "ReportFindings"
     ],
     "defaultMode": "auto"
   },
@@ -119,37 +123,6 @@
     "elevenlabs@elevenlabs": false,
     "pyright-lsp@claude-plugins-official": false,
     "browser-use@claude-plugins-official": false,
-    "carta-cap-table@synced": false,
-    "bio-research@synced": false,
-    "sales@synced": false,
-    "legal@synced": false,
-    "marketing@synced": false,
-    "finance@synced": false,
-    "human-resources@synced": false,
-    "customer-support@synced": false,
-    "small-business@synced": false,
-    "operations@synced": false,
-    "product-management@synced": false,
-    "productivity@synced": false,
-    "enterprise-search@synced": false,
-    "data@synced": false,
-    "wix@synced": false,
-    "canva@synced": false,
-    "base44@synced": false,
-    "twilio-developer-kit@synced": false,
-    "pdf-viewer@synced": false,
-    "cowork-plugin-management@synced": false,
-    "humanizer@synced": false,
-    "desktop-commander@synced": false,
-    "grafana-cloud-mcp@synced": false,
-    "cloudflare@synced": false,
-    "github@synced": false,
-    "figma@synced": false,
-    "design@synced": false,
-    "engineering@synced": false,
-    "agent-protocols@synced": false,
-    "deploy-on-aws@synced": false,
-    "ui-ux-pro-max@ui-ux-pro-max-skill": false,
     "cloudflare@claude-plugins-official": false
   },
   "extraKnownMarketplaces": {
@@ -175,12 +148,6 @@
       "source": {
         "source": "github",
         "repo": "elevenlabs/plugin"
-      }
-    },
-    "ui-ux-pro-max-skill": {
-      "source": {
-        "source": "github",
-        "repo": "nextlevelbuilder/ui-ux-pro-max-skill"
       }
     }
   },
