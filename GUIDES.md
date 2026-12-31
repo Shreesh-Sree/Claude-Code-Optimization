@@ -167,6 +167,36 @@ Measured on this setup (tokens/turn, cache-busted):
 
 A follow-up pass found 30 more tokens to cut: `enabledPlugins` entries pointing at plugins whose directories had been deleted (the `@synced` cowork set, `ui-ux-pro-max`) were still being resolved at startup. Removing the dangling entries took cold start to **26,305 (−55.6% vs. baseline)**. Lesson: **prune the plugin list when you delete a plugin directory** — a disabled-but-listed plugin is not free.
 
+### Make the learner actually learn (systemd timers)
+
+TokenEconomizer only learns from sessions it has *folded*, and folding is a manual `te fold`. Wire it up and it compounds:
+
+```ini
+# ~/.config/systemd/user/te-fold.service  (hourly)
+[Service]
+Type=oneshot
+Environment="HOME=/home/shreesh"
+ExecStart=/bin/bash -c 'for d in <repo1> <repo2> ...; do [ -d "$d" ] && te --cwd "$d" fold || true; done'
+```
+
+```ini
+# ~/.config/systemd/user/te-fold.timer
+[Timer]
+OnBootSec=15min
+OnUnitActiveSec=1h
+Persistent=true
+```
+
+Plus a weekly `te toolprune apply` unit. Three things that bit:
+
+1. **`HOME` must be set explicitly** in the unit. Otherwise `te` resolves state under a different root and reports `0 folded` while the real state sits elsewhere.
+2. **Split state happens when a repo moves.** `AetherCode_Desktop_App` had 37 sessions under one key and 0 under the new one because the checkout path changed. `te repos merge OLDKEY NEWKEY` reunified them — 33 folded sessions, 7.6M effective tokens, recovered.
+3. **`te toolprune refresh-catalog`** records the full tool catalog; without it, only *observed* tools count as evidence and the proposal stays empty.
+
+Then turn the mechanisms on per repo: `te config set microskills=on` (facts learned from finished sessions; `envfacts` learns without model calls, `envfacts+distiller` also proposes every 3 sessions).
+
+Measured after wiring: AetherCode 2 folded / 9.9M effective tokens; Desktop App 33 folded / 7.6M; home dir 96 folded / **213.7M effective tokens** at 1.9% plugin overhead. The overhead number is the one to watch — it is TE's own token tax, and it should stay near 2%.
+
 ### Keep `~/.claude` itself clean
 
 State accumulates fast and slows `--resume` and plugin scans without costing a single token:
