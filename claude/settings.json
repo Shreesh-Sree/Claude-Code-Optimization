@@ -1,13 +1,83 @@
 {
+  "cleanupPeriodDays": 30,
   "env": {
     "SHUNT_MIN_LINES": "250",
     "ENABLE_CLAUDEAI_MCP_SERVERS": "false",
     "ENABLE_TOOL_SEARCH": "true",
     "CLAUDE_AUTOCOMPACT_PCT_OVERRIDE": "60",
     "CLAUDE_CODE_SUBAGENT_MODEL": "haiku",
-    "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC": "1"
+    "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC": "1",
+    "CLAUDE_CODE_SUBAGENT_EFFORT": "low",
+    "CLAUDE_CODE_ENABLE_PROMPT_SUGGESTION": "false",
+    "CLAUDE_CODE_ENABLE_AWAY_SUMMARY": "0"
+  },
+  "permissions": {
+    "deny": [
+      "Read(**/.env)",
+      "Read(**/.env.*)",
+      "Read(**/.next/**)",
+      "Read(**/.venv/**)",
+      "Read(**/__pycache__/**)",
+      "Read(**/build/**)",
+      "Read(**/coverage/**)",
+      "Read(**/dist/**)",
+      "Read(**/go.sum)",
+      "Read(**/node_modules/**)",
+      "Read(**/package-lock.json)",
+      "Read(**/pnpm-lock.yaml)",
+      "Read(**/uv.lock)",
+      "Read(**/yarn.lock)"
+    ],
+    "defaultMode": "auto"
   },
   "model": "sonnet",
+  "outputStyle": "Concise",
+  "skillOverrides": {
+    "aws-cdk": "off",
+    "aws-compute": "off",
+    "aws-containers": "off",
+    "aws-database": "off",
+    "aws-iam": "off",
+    "aws-investigation": "off",
+    "aws-networking": "off",
+    "aws-observability": "off",
+    "aws-sdk-js-v3-usage": "off",
+    "aws-sdk-python-usage": "off",
+    "aws-security": "off",
+    "aws-serverless": "off",
+    "aws-storage": "off",
+    "aws-well-architected-review": "off",
+    "golang-benchmark": "off",
+    "golang-code-style": "off",
+    "golang-concurrency": "off",
+    "golang-context": "off",
+    "golang-database": "off",
+    "golang-design-patterns": "off",
+    "golang-error-handling": "off",
+    "golang-gopls": "off",
+    "golang-grpc": "off",
+    "golang-lint": "off",
+    "golang-observability": "off",
+    "golang-performance": "off",
+    "golang-project-layout": "off",
+    "golang-safety": "off",
+    "golang-security": "off",
+    "golang-structs-interfaces": "off",
+    "golang-testing": "off",
+    "golang-troubleshooting": "off",
+    "signing-in-to-aws": "off",
+    "clean-code": "off",
+    "cloudflare-web-perf": "off",
+    "full-output-enforcement": "off",
+    "investigate-first": "off",
+    "react-doctor": "off",
+    "safe-refactor": "off",
+    "shadcn-ui": "off",
+    "surgical-patch": "off",
+    "tdd-superpowers": "off",
+    "vercel-skills": "off",
+    "verify-and-stop": "off"
+  },
   "hooks": {
     "PreToolUse": [
       {
@@ -33,26 +103,57 @@
       }
     ]
   },
+  "statusLine": {
+    "type": "command",
+    "command": "~/.claude/scripts/statusline",
+    "padding": 0
+  },
   "enabledPlugins": {
+    "ponytail@ponytail": true,
+    "shunt@portal": true,
+    "tokeneconomizer@tokeneconomizer": true,
     "context7@claude-plugins-official": false,
     "feature-dev@claude-plugins-official": false,
     "typescript-lsp@claude-plugins-official": false,
-    "gopls-lsp@claude-plugins-official": true,
-    "frontend-design@claude-plugins-official": true,
-    "tokeneconomizer@tokeneconomizer": true,
-    "ponytail@ponytail": true,
-    "shunt@portal": true,
+    "gopls-lsp@claude-plugins-official": false,
+    "frontend-design@claude-plugins-official": false,
     "elevenlabs@elevenlabs": false,
-    "pyright-lsp@claude-plugins-official": true,
-    "browser-use@claude-plugins-official": false
+    "pyright-lsp@claude-plugins-official": false,
+    "browser-use@claude-plugins-official": false,
+    "carta-cap-table@synced": false,
+    "bio-research@synced": false,
+    "sales@synced": false,
+    "legal@synced": false,
+    "marketing@synced": false,
+    "finance@synced": false,
+    "human-resources@synced": false,
+    "customer-support@synced": false,
+    "small-business@synced": false,
+    "operations@synced": false,
+    "product-management@synced": false,
+    "productivity@synced": false,
+    "enterprise-search@synced": false,
+    "data@synced": false,
+    "wix@synced": false,
+    "canva@synced": false,
+    "base44@synced": false,
+    "twilio-developer-kit@synced": false,
+    "pdf-viewer@synced": false,
+    "cowork-plugin-management@synced": false,
+    "humanizer@synced": false,
+    "desktop-commander@synced": false,
+    "grafana-cloud-mcp@synced": false,
+    "cloudflare@synced": false,
+    "github@synced": false,
+    "figma@synced": false,
+    "design@synced": false,
+    "engineering@synced": false,
+    "agent-protocols@synced": false,
+    "deploy-on-aws@synced": false,
+    "ui-ux-pro-max@ui-ux-pro-max-skill": false,
+    "cloudflare@claude-plugins-official": true
   },
   "extraKnownMarketplaces": {
-    "tokeneconomizer": {
-      "source": {
-        "source": "git",
-        "url": "https://github.com/microsoft/TokenEconomizer.git"
-      }
-    },
     "ponytail": {
       "source": {
         "source": "github",
@@ -65,14 +166,29 @@
         "repo": "spotify/portal-ai-plugins"
       }
     },
+    "tokeneconomizer": {
+      "source": {
+        "source": "git",
+        "url": "https://github.com/microsoft/TokenEconomizer.git"
+      }
+    },
     "elevenlabs": {
       "source": {
+        "source": "git",
+        "url": "https://github.com/elevenlabs/elevenlabs-plugin"
+      }
+    },
+    "ui-ux-pro-max-skill": {
+      "source": {
         "source": "github",
-        "repo": "elevenlabs/plugin"
+        "repo": "nextlevelbuilder/ui-ux-pro-max-skill"
       }
     }
   },
   "modelSettings": {
+    "hauhaucs/qwen3.8-27b-uncensored-hauhaucs-aggressive-mtp-gguf": {
+      "effortLevel": "medium"
+    },
     "claude-haiku-5-5": {
       "effortLevel": "low"
     },
@@ -81,32 +197,14 @@
     },
     "claude-opus-5-5": {
       "effortLevel": "medium"
+    },
+    "claude-opus-5-6": {
+      "effortLevel": "medium"
+    },
+    "claude-sonnet-5-6": {
+      "effortLevel": "medium"
     }
   },
   "skipDangerousModePermissionPrompt": true,
-  "theme": "dark",
-  "cleanupPeriodDays": 30,
-  "permissions": {
-    "deny": [
-      "Read(**/node_modules/**)",
-      "Read(**/dist/**)",
-      "Read(**/build/**)",
-      "Read(**/.next/**)",
-      "Read(**/coverage/**)",
-      "Read(**/__pycache__/**)",
-      "Read(**/.venv/**)",
-      "Read(**/package-lock.json)",
-      "Read(**/pnpm-lock.yaml)",
-      "Read(**/yarn.lock)",
-      "Read(**/uv.lock)",
-      "Read(**/go.sum)",
-      "Read(**/.env)",
-      "Read(**/.env.*)"
-    ]
-  },
-  "statusLine": {
-    "type": "command",
-    "command": "bash ~/.claude/scripts/statusline",
-    "padding": 0
-  }
+  "theme": "dark"
 }

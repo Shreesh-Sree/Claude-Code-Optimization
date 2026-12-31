@@ -14,6 +14,8 @@ Tested on `claude -p "ok" --output-format json`:
 | User skill directories | 287 | 50 curated | **-82.6%** |
 | SessionStart hook errors | 1 (`agent-protocols`) | 0 | **Fixed** |
 
+Ongoing savings (Headroom proxy, lifetime): **6,883 requests proxied, 20.3M tokens saved by compression, $4,323 saved on cache reads** (2.06B cache-read tokens).
+
 ## What's Inside
 
 - **[`claude/settings.json`](claude/settings.json)** — Core tuning:
@@ -26,15 +28,21 @@ Tested on `claude -p "ok" --output-format json`:
   - **Hooks & Plugins**: `rtk` (`PreToolUse: Bash` output compression), `post-edit-check` (`PostToolUse: Write|Edit` auto-format with `gofmt`/`ruff` and concise lint feedback), `shunt` (file-read guardrails), `ponytail` (YAGNI / stdlib-first / minimal-line discipline), `tokeneconomizer` (learned repo facts + failure-loop guard), `pyright-lsp`, and `gopls-lsp`.
   - **`permissions.deny`**: Hard-blocks `Read` on `node_modules`, `dist`, `build`, `.next`, `coverage`, `__pycache__`, `.venv`, lockfiles (`package-lock.json`, `pnpm-lock.yaml`, `yarn.lock`, `uv.lock`, `go.sum`), and `.env*` files.
   - **`statusLine`**: Live `[PONYTAIL]` badge, active model, color-coded context `%`, and session cost.
-- **[`claude/CLAUDE.md`](claude/CLAUDE.md)** — Lean (~20-line) Claude Code directives: targeted reads, script-over-chat for large files/logs, filtered test outputs, subagent delegation, and LSP/test verification.
+- **[`claude/CLAUDE.md`](claude/CLAUDE.md)** — Lean Claude Code directives: targeted reads, script-over-chat for large files/logs, filtered test outputs, subagent delegation, a 3-tier **model routing policy** (frontier for P0/P1 + supervision, local model for everything else, haiku subagents for bulk scans), and compact instructions.
 - **[`claude/AGENTS.md`](claude/AGENTS.md)** — Universal engineering & stack standards (Go 1.26+, Python `uv`/Pydantic v2, TypeScript strict, security/OWASP, minimal code).
 - **[`claude/RTK.md`](claude/RTK.md)** — Output-compression guidance for `rtk`.
+- **[`claude/.claudeignore`](claude/.claudeignore)** — Context-exclusion list: media, lockfiles, archives, venvs, caches, and profiling blobs never enter context.
+- **[`claude/scripts/routing-directive`](claude/scripts/routing-directive)** — One-line model-routing policy injected per turn (Bending Spoons harness pattern).
+- **[`claude/scripts/hr-strip-shim.py`](claude/scripts/hr-strip-shim.py)** — Optional local proxy that strips OpenAI-style `reasoning_effort` from Anthropic-bound requests (stopgap for subscription gateways that reject it).
 - **[`claude/agents/`](claude/agents/)** — Specialized lightweight subagents (`doc-researcher` & `test-runner` & `code-builder` on Haiku; `code-simplifier` on Opus).
 - **[`claude/commands/`](claude/commands/)** — `/handoff` (clean session reset), `/supervise` (frontier review/hardening over worker diffs), and `/clone-website`.
+- **Plugins enabled by default**: [`ponytail`](https://github.com/DietrichGebert/ponytail) (lazy senior dev mode: `/ponytail`, `/ponytail-review`, `/ponytail-audit`, `/ponytail-debt`, `/ponytail-gain`), [`shunt`](https://github.com/spotify/portal-ai-plugins) (Spotify's large-I/O gate + AiKA delegation), [`tokeneconomizer`](https://github.com/microsoft/TokenEconomizer) (Microsoft's learned repo memory + tool pruning).
 - **[`claude/scripts/`](claude/scripts/)** — `code-skeleton` (85–95% token reduction for file APIs), `claude-local` (run Claude Code on self-hosted Ollama open-weight models at $0 API cost), `post-edit-check` (silent `gofmt`/`ruff` quality gate), `statusline` (live context/cost bar), and `shunt` hook scripts.
 - **[`qwen-worker/`](qwen-worker/)** — Pure Python stdlib CLI + MCP server (`qwen_generate`, `qwen_write_tests`, `qwen_review_diff`, `qwen_list_models`) with `QWEN_MODEL=auto` dynamic model discovery for self-hosted Unsloth/vLLM/OpenAI-compatible endpoints.
 
 ## Quick Start
+
+### Linux / macOS
 
 ```bash
 git clone https://github.com/Shreesh-Sree/Claude-Code-Optimization.git
@@ -42,6 +50,32 @@ cd Claude-Code-Optimization
 chmod +x install.sh
 ./install.sh
 ```
+
+### Windows
+
+Run everything from **Git Bash** (bundled with Git for Windows / Claude Code) — no WSL needed:
+
+```powershell
+git clone https://github.com/Shreesh-Sree/Claude-Code-Optimization.git
+cd Claude-Code-Optimization
+sh install.sh
+```
+
+Windows prerequisites:
+
+| Tool | Install | Needed for |
+| --- | --- | --- |
+| `jq` | `scoop install jq` or `winget install jqlang.jq` | hooks + statusline (hard requirement) |
+| `ripgrep` | `scoop install ripgrep` / `winget` | targeted reads (`rg -n`) |
+| `rtk` | `cargo install rtk` (or your package manager) | Bash output compression |
+| `ast-grep` | `npm i -g @ast-grep/cli` | structural code search |
+| `gofmt` / `ruff` / `eslint` | your language toolchains | `post-edit-check` quality gate |
+
+Notes for Windows:
+- The statusline and all hook scripts are bash — Claude Code runs them through Git Bash automatically. Ponytail even ships a native PowerShell statusline variant.
+- `~/.claude` resolves to `%USERPROFILE%\.claude`; the installer and backups work the same.
+- Ponytail config lives at `%APPDATA%\ponytail\config.json`.
+- The Headroom Docker proxy stack (optional) works via Docker Desktop; the `hr-strip-shim.py` runs anywhere Python 3 does.
 
 The installer automatically backs up your existing `~/.claude` files to `~/.claude/backups/` before copying anything.
 

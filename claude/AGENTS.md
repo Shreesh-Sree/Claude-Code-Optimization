@@ -21,7 +21,7 @@
 
 1. **Zero AI Slop**:
    - Never output placeholder comments like `// TODO: implement later`, `// mock data goes here`, or incomplete stub methods.
-   - Always produce full, compilable, and production-tested logic.
+   - Always produce full, compilable, and tested logic.
    - Avoid unnecessary explanatory fluff before or after code snippets; favor concise, high-signal explanations.
 
 2. **Security & Sandboxing by Default**:
@@ -67,10 +67,10 @@
 ## 4. Local Machine Environment Details
 
 When generating shell commands, debugging scripts, or file paths, target this workstation:
-- **Operating System**: Ubuntu 26.04 LTS (Linux Kernel 7.0, x86_64)
-- **Shell**: Bash & Zsh with Starship prompt, `zoxide` (`z <dir>`), `direnv`, and `lazygit`
+- **Operating System**: NixOS (x86_64) on the workstation; install packages through Nix, not apt. On Windows: Windows 11 with Git Bash / PowerShell 7 (`winget`/`scoop` for packages); the optimization stack (settings, hooks, skills, plugins) is identical — only the shell-dependent scripts differ
+- **Shell**: Bash & Zsh with Starship prompt, `zoxide` (`z <dir>`), `direnv`, and `lazygit`; PowerShell 7 on Windows
 - **Modern CLI Tools Available**:
-  - Search & Discovery: `ripgrep` (`rg`), `fdfind` (`fd`), `broot`, `fzf`
+  - Search & Discovery: `ripgrep` (`rg`), `fd`, `broot`, `fzf`
   - HTTP & API Debugging: `httpie` (`http`), `posting` (TUI client), `grpcurl`, `mitmproxy`
   - System Telemetry: `btop`, `ncdu`, `hyperfine` (benchmarking), `nmap`
   - Databases: Native `psql` (PostgreSQL 18.6), `redis-cli`, `sqlite3`

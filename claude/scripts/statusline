@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # statusline: Shows [PONYTAIL] badge + model + context % + session cost.
+# Windows: runs under Git Bash (bundled with Claude Code); jq is required.
 
 input=$(cat)
 

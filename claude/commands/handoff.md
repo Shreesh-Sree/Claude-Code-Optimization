@@ -8,4 +8,4 @@ Generate a concise handoff document summarizing:
 3. **Decisions Made**: Architectural choices or patterns established.
 4. **Next Steps**: The immediate next 2-3 atomic actions required.
 
-Save the result to `.claude/handoff.md` or output directly, and prompt the user to run `/compact` or `/clear` to resume with a fresh 0-token context.
+Save the result to `.claude/handoff.md` or output directly, and prompt the user to run `/compact` or `/clear` to continue with a smaller context.

@@ -108,3 +108,48 @@ Cutting AI coding spend by 90% while shipping more PRs comes from **routing each
    `CLAUDE_CODE_SUBAGENT_MODEL=haiku` + `doc-researcher` / `code-builder` / `test-runner` handle 80% of file exploration, boilerplate scaffolding, and test execution at a fraction of Sonnet/Opus cost.
 3. **Tier 3 — Frontier Supervisor (Sonnet / Opus + `/supervise`)**:
    Switch to your frontier session and run `/supervise` to review `git diff`, catch security/concurrency bugs, simplify with `code-simplifier`, and verify with `test-runner`.
+
+The routing policy ships as a one-line `UserPromptSubmit`-style injection ([`claude/scripts/routing-directive`](claude/scripts/routing-directive)) so the model never forgets which tier it is in. Escalation rule: two Tier-1 failures, work spanning >3 files, or any security/concurrency involvement goes back to the frontier model.
+
+---
+
+## 8. Proxy-Level Savings (Headroom)
+
+Config pruning cuts what enters context; a **proxy** cuts what the API bills you for. Running Claude Code through [Headroom](https://headroomlabs.ai) (Docker compose stack: `headroom proxy` → optional `reasoning_effort`-stripping shim → Anthropic) adds:
+
+- **Prompt compression** before the request is billed (per-request before/after tokens logged to `savings_events.jsonl`).
+- **Cache optimization**: lifetime numbers on the author's machine — 2.06B cache-read tokens, **$4,323 saved** vs. re-pricing input at list rate.
+- **Subscription utilization tracking** (5-hour / 7-day windows) so you know when to shift load to the local tier.
+
+The stopgap shim ([`claude/scripts/hr-strip-shim.py`](claude/scripts/hr-strip-shim.py)) strips OpenAI-style `reasoning_effort` that some Anthropic subscription gateways reject with 400s. Delete it once your Claude Code version stops sending the key.
+
+---
+
+## 9. Windows Support
+
+Everything in this stack runs on Windows 11 through **Git Bash** (bundled with Git for Windows); no WSL required.
+
+| Component | Windows status |
+| --- | --- |
+| `settings.json`, `CLAUDE.md`, `AGENTS.md`, skills, plugins | Identical — `~/.claude` = `%USERPROFILE%\.claude` |
+| Hooks (`post-edit-check`, `shunt-check-*`, `rtk`) | Run under Git Bash; need `jq` (`scoop install jq`) |
+| `statusline` | Bash script runs via Git Bash; Ponytail also ships a native PowerShell variant |
+| `qwen-worker` (CLI + MCP) | Pure Python stdlib — runs anywhere Python 3.12+ does |
+| `hr-strip-shim.py` | Pure stdlib Python — runs anywhere |
+| Headroom Docker stack | Docker Desktop; same compose file |
+| Ponytail config | `%APPDATA%\ponytail\config.json` instead of `~/.config/ponytail/` |
+
+Install on Windows:
+
+```powershell
+scoop install jq ripgrep   # or: winget install jqlang.jq BurntSushi.ripgrep.MSVC
+git clone https://github.com/Shreesh-Sree/Claude-Code-Optimization.git
+cd Claude-Code-Optimization
+sh install.sh
+```
+
+Gotchas:
+- Always run `install.sh` from **Git Bash**, not CMD/PowerShell directly.
+- `gofmt`/`ruff`/`eslint` must be on PATH for `post-edit-check` to do anything; it degrades silently (emits `{}`) when they are missing.
+- Line endings: keep `*.sh` and the `claude/scripts/*` files LF (`git config core.autocrlf input` recommended).
+- Paths with spaces work, but prefer project dirs without them for the job-queue/worktree tooling.

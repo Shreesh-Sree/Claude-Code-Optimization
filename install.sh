@@ -22,6 +22,11 @@ for f in CLAUDE.md AGENTS.md RTK.md settings.json; do
   backup_and_copy "$REPO_DIR/claude/$f" "$CLAUDE_DIR/$f"
 done
 
+# .claudeignore lives next to the config dir (or project root), not inside it.
+if [ -f "$REPO_DIR/claude/.claudeignore" ]; then
+  backup_and_copy "$REPO_DIR/claude/.claudeignore" "$HOME/.claudeignore"
+fi
+
 for dir in agents commands scripts; do
   for item in "$REPO_DIR/claude/$dir"/*; do
     [ -e "$item" ] || continue
@@ -69,3 +74,13 @@ echo "Next steps:"
 echo "  1. Review $CLAUDE_DIR/AGENTS.md and customize your profile/stack if needed."
 echo "  2. In Claude Code, run '/plugin' or '/context' to disable any unused @synced plugins."
 echo "  3. Restart Claude Code to apply settings."
+
+if [ "$(uname -s 2>/dev/null)" = "MINGW64_NT" ] || [ "$(uname -s 2>/dev/null)" = "MSYS_NT" ] || [ "${OS:-}" = "Windows_NT" ]; then
+  echo ""
+  echo "Windows notes:"
+  echo "  - Run this installer from Git Bash (ships with Claude Code / Git for Windows)."
+  echo "  - Install jq (scoop install jq or winget install jqlang.jq) — hooks and the statusline need it."
+  echo "  - Install rtk, ripgrep, and ast-grep if you use them (scoop/winget/cargo)."
+  echo "  - The statusline and hook scripts run under Git Bash automatically; no WSL required."
+  echo "  - Ponytail config on Windows: %APPDATA%\\ponytail\\config.json."
+fi

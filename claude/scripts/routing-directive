@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+# Injects the strict model-routing policy (Bending Spoons harness pattern)
+# into every user prompt. Keep to one line — this costs tokens per turn.
+cat <<'EOF'
+[ROUTING POLICY] Tier 1 = qwen-worker MCP (qwen_generate, qwen_write_tests, qwen_review_diff): delegate boilerplate, CRUD, unit tests, docstrings, isolated refactors, first-pass diff reviews — never hand-write these in the main loop. Tier 2 = haiku subagents: bulk scans, test runs. Tier 3 = main model: architecture, multi-file debugging, security/concurrency review, supervising Tier 1 output. Every Tier 1 result must pass qwen_review_diff (or manual review) before use; escalate to Tier 3 after two Tier 1 failures, work spanning >3 files, or any security/concurrency involvement.
+EOF
