@@ -7,7 +7,9 @@
 - **Script Over Chat**: Large logs/JSON/datasets — run a `python3`/`jq`/`rg` one-liner to extract the answer, never read raw into context.
 - **Filter Output**: Pipe builds/tests to failures only (`| rg -A5 -E "FAIL|ERROR"` or `| tail -n 60`).
 - **Skeletons**: `repomix --compress --include '<glob>'` for multi-file interfaces; `graphify path`/`explain` where `graphify-out/` exists.
-- **Session Hygiene**: `/compact` with a focus prompt, or `/handoff` + `/clear`, when a task ends. Browser testing in its own session; read page text, screenshot only when layout matters.
+- **Session Hygiene**: `/clear` between unrelated tasks; `/compact` with a focus prompt when the same task's earlier part is done. **`/rewind` beats `/compact`** when the last turns went wrong — it only cuts the tail, so everything before stays cached. Browser testing in its own session; read page text, screenshot only when layout matters.
+- **@-mention files** instead of naming paths: the file attaches to your message, saving a Read call. Mention once per conversation — re-mentioning attaches a second copy.
+- **Quiet flags**: noisy daily commands belong in `CLAUDE.md` with their quiet flags (`--reporter=dot`, `| tail -n 60`). Grunt work: `MAX_THINKING_TOKENS=0 claude` — the step below `/effort low`.
 
 ## Model Routing (Claude-only: Opus/Sonnet orchestrate, Haiku works)
 - **This session (Opus/Sonnet) is the orchestrator**: plans, decomposes, writes the exact specs, reviews every diff, and decides. It does NOT hand-write implementation — it briefs.

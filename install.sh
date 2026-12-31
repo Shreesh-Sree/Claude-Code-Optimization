@@ -27,7 +27,7 @@ if [ -f "$REPO_DIR/claude/.claudeignore" ]; then
   backup_and_copy "$REPO_DIR/claude/.claudeignore" "$HOME/.claudeignore"
 fi
 
-for dir in agents commands scripts; do
+for dir in agents commands scripts rules; do
   for item in "$REPO_DIR/claude/$dir"/*; do
     [ -e "$item" ] || continue
     backup_and_copy "$item" "$CLAUDE_DIR/$dir/$(basename "$item")"

@@ -239,7 +239,89 @@ Two lessons that generalize:
 
 ---
 
-## 10. Windows Support
+## 10. What the Docs Say (and What Changes Your Bill)
+
+Cross-checked against Anthropic's own guidance — [Best practices](https://code.claude.com/docs/en/best-practices), [How Claude Code uses prompt caching](https://code.claude.com/docs/en/prompt-caching), [Maximizing the value of your Claude Code sessions](https://claude.com/resources/articles/maximizing-the-value-of-your-claude-code-sessions), and [model & effort selection](https://claude.com/resources/articles/claude-model-and-effort-level-in-claude-code).
+
+### The cache is prefix-matched, so *order* is everything
+
+Requests always go out as **tool definitions → system prompt → conversation** (with `CLAUDE.md` at the front of the conversation). The match is exact from the start forward, so anything that changes *further towards the front* re-prefills everything behind it. Appending a tool result to the end is the ideal case — nothing is behind it.
+
+Cache-busting actions, and when to take them:
+
+| Action | Cost | Cheap moment |
+| --- | --- | --- |
+| `/model` | every model has its own cache — full re-prefill | session start, or right after `/clear` |
+| `/effort` | part of the cache key — full re-prefill | same |
+| Fast mode | separate cache; re-prefill at fast-mode prices | turn it **on** at the start (off is free) |
+| `/compact` | rewrites the conversation; system prompt survives | before a break, while the old context is still cached |
+| MCP server / plugin change | invalidates unless tool search defers the tools | session start |
+| Time | 5 min on an API key, 1 h on a subscription | `ENABLE_PROMPT_CACHING_1H=1` makes it an hour |
+
+**`/rewind` beats `/compact`** when the last few turns went somewhere unwanted. Rewinding only cuts those turns off the end, so everything before them is still cached and it costs nothing. Compacting rewrites the whole conversation, so it always costs something.
+
+### Two env vars worth setting
+
+```json
+"env": {
+  "ENABLE_PROMPT_CACHING_1H": "1",
+  "BASH_MAX_OUTPUT_LENGTH": "15000"
+}
+```
+
+- `ENABLE_PROMPT_CACHING_1H=1` — extends the cache TTL from 5 minutes to an hour on API-key auth. If you step away from the keyboard and come back, the next turn is a cache hit instead of a full re-prefill.
+- `BASH_MAX_OUTPUT_LENGTH` — output above the limit is written to a file with only a short preview kept in the conversation. The default (30k) is generous; a test runner printing 400 passing lines fits under it and those 400 lines then ride along on *every* remaining turn. Lowering it to 15k spills more of that noise to disk.
+
+### Scope rules to paths instead of growing `CLAUDE.md`
+
+A rule that only matters in one part of the codebase should not tax every session. `.claude/rules/<name>.md` with a `paths:` frontmatter loads only when Claude works there:
+
+```markdown
+---
+paths:
+  - "backend/**/*.go"
+---
+- Structured error wrapping; never discard, verify with `errors.Is`/`errors.As`.
+- `ctx context.Context` is the explicit first parameter on every I/O call.
+- One service at a time: `make test-svc <name>`, not the whole suite.
+```
+
+Same idea for procedures: a release runbook belongs in a **skill** (name + description load every session, the body loads only when used), and a workflow with side effects gets `disable-model-invocation: true` so only you can start it.
+
+### Deterministic vs non-deterministic instructions
+
+The single most useful framing from the docs:
+
+|  | Claude decides | You configure |
+| --- | --- | --- |
+| What to do | prompt, `CLAUDE.md`, skills | hooks, user-invocable-only skills |
+| What it can touch | auto mode's classifier | deny rules, sandbox, managed settings |
+| When it's done | a request for evidence, `/goal` | tests, typecheck, a `Stop` hook, CI |
+| How much it spends | effort level | `--max-turns`, `--max-budget-usd` |
+
+**If you keep adding emphasis to a `CLAUDE.md` line and Claude still misses it, the line belongs in a hook.** The reverse holds too: if a hook enforces something that is only a preference, delete it and let Claude decide. This setup already lives by that rule — `shunt-check-*`, `post-edit-check`, and `rtk` are hooks, while style guidance stays in `CLAUDE.md`.
+
+### Effort is not "thinking time"
+
+Effort controls how many files Claude reads, how much it verifies, and how far it pushes before checking in. At high effort the same prompt generates roughly **7x more tokens**. The diagnostic:
+
+- Claude had the context, clearly tried, and still got it wrong → **pick a larger model.**
+- Claude got it wrong by skipping a file, not running tests, or bailing midway → **raise effort.**
+- You're raising effort on a task that shouldn't need it → the fix is upstream, in your context or how the task is scoped.
+
+For grunt work there is a step below `/effort low`: `MAX_THINKING_TOKENS=0 claude` turns thinking off for that session.
+
+### Prompt-level habits that pay
+
+- **@-mention files** instead of naming paths — the file attaches to your message, so there is no Read call at all. Mention it once per conversation; re-mentioning attaches a second copy.
+- **Put your daily noisy commands in `CLAUDE.md` with quiet flags** (`--reporter=dot`, `| tail -n 60`). A few lines that save hundreds of lines per session.
+- **`be ambitious`** is the one phrase that still helps: Claude reads requests conservatively and builds the smallest thing that satisfies them, because it cannot see how much you were hoping for. Say the scope.
+- **Interview before prompting** when you do not know what you want: *"Interview me until you could write the spec, then write it to SPEC.md."* Then start a fresh session to build from it — clean context, written definition of done.
+- **`/doctor prompt-audit`** flags instructions written for older models, files that no longer exist, and contradictions across `CLAUDE.md`, `AGENTS.md`, and skills. Run it after any big config change.
+
+---
+
+## 11. Windows Support
 
 Everything in this stack runs on Windows 11 through **Git Bash** (bundled with Git for Windows); no WSL required.
 
