@@ -425,30 +425,87 @@ One caveat the roundups skip: **an MCP server is a privileged extension.** It ru
 
 ---
 
-## 12. Windows Support
+## 12. Windows Support — The Full Install List
 
-Everything in this stack runs on Windows 11 through **Git Bash** (bundled with Git for Windows); no WSL required.
+Claude Code runs natively on **Windows 10 1809+ / Server 2019+** — no WSL required. Two facts from the setup docs drive everything below:
 
-| Component | Windows status |
-| --- | --- |
-| `settings.json`, `CLAUDE.md`, `AGENTS.md`, skills, plugins | Identical — `~/.claude` = `%USERPROFILE%\.claude` |
-| Hooks (`post-edit-check`, `shunt-check-*`, `rtk`) | Run under Git Bash; need `jq` (`scoop install jq`) |
-| `statusline` | Bash script runs via Git Bash; Ponytail also ships a native PowerShell variant |
-| `hr-strip-shim.py` | Pure stdlib Python — runs anywhere |
-| Headroom Docker stack | Docker Desktop; same compose file |
-| Ponytail config | `%APPDATA%\ponytail\config.json` instead of `~/.config/ponytail/` |
+1. **Git for Windows is what makes the Bash tool work.** Without it, Claude Code falls back to the PowerShell tool. Every hook and script in this stack is bash, so Git for Windows is not optional in practice.
+2. **Sandboxing is not supported on native Windows.** If you rely on the sandbox (or on `rm-guard`-style guards that assume it), use WSL 2 for those projects; everything else runs fine natively.
 
-Install on Windows:
+### Step 0 — the platform
 
 ```powershell
-scoop install jq ripgrep   # or: winget install jqlang.jq BurntSushi.ripgrep.MSVC
+winget install Anthropic.ClaudeCode     # or: irm https://claude.ai/install.ps1 | iex
+winget install Git.Git                  # Git Bash - the Bash tool + hooks need it
+winget install OpenJS.NodeJS.LTS        # ponytail hooks run `node -e`, ccusage needs node
+```
+
+If Claude Code cannot find Git Bash, point it explicitly:
+
+```json
+{ "env": { "CLAUDE_CODE_GIT_BASH_PATH": "C:\Program Files\Git\bin\bash.exe" } }
+```
+
+WinGet installs do not auto-update — `winget upgrade Anthropic.ClaudeCode` periodically, or use the native installer (`irm https://claude.ai/install.ps1 | iex`), which updates in the background.
+
+### Step 1 — the hard requirements (hooks + statusline die without these)
+
+| Tool | Install | Why |
+| --- | --- | --- |
+| `jq` | `scoop install jq` or `winget install jqlang.jq` | Every hook parses JSON with it; the statusline too |
+| `ripgrep` | `winget install BurntSushi.ripgrep.MSVC` | Targeted reads (`rg -n`), rtk filters, shunt guards |
+| `node` | `winget install OpenJS.NodeJS.LTS` | **Ponytail's hooks are `node -e` one-liners** — without node every hook call prints `node: command not found`; ccusage too |
+
+### Step 2 — the token stack (one command each)
+
+| Tool | Install | Notes |
+| --- | --- | --- |
+| `rtk` | `winget install rtk-ai.rtk` | **Since v0.37.2 the hook is a native binary — no bash/jq needed on Windows.** Then `rtk init -g --agent claude` to register the hook. Needs `rg` on PATH or filters warn. Beware the name collision: `cargo install rtk` may install *Rust Type Kit* instead — verify with `rtk gain` |
+| `ccusage` | `npm install -g ccusage` | Cost receipts from `~/.claude/projects/**/*.jsonl`; aliases `ccu`/`ccud`/`ccus`/`ccuw` |
+| `ast-grep` | `npm i -g @ast-grep/cli` | Structural code search referenced by `CLAUDE.md` |
+
+### Step 3 — the quality gates (degrade silently, but install them)
+
+| Tool | Install | Used by |
+| --- | --- | --- |
+| `gofmt` (Go toolchain) | `winget install GoLang.Go` | `post-edit-check` formats `.go` |
+| `ruff` | `pipx install ruff` or `winget install astral-sh.ruff` | `post-edit-check` formats/lints `.py`; `stop-check` runs it |
+| `eslint` + `typescript` | `npm i -g eslint typescript` | frontend projects; `stop-check` runs `tsc --noEmit` |
+| `golangci-lint` | `scoop install golangci-lint` | `stop-check` runs `make lint` in Go repos |
+| `pnpm` | `npm i -g pnpm` | `stop-check` typechecks JS/TS repos |
+
+`post-edit-check` and `stop-check` emit `{}` when a tool is missing, so nothing breaks — it just stops checking. Install what your projects actually use.
+
+### Step 4 — the plugins and config (identical to Linux)
+
+```bash
+# From Git Bash:
 git clone https://github.com/Shreesh-Sree/Claude-Code-Optimization.git
 cd Claude-Code-Optimization
 sh install.sh
 ```
 
-Gotchas:
-- Always run `install.sh` from **Git Bash**, not CMD/PowerShell directly.
-- `gofmt`/`ruff`/`eslint` must be on PATH for `post-edit-check` to do anything; it degrades silently (emits `{}`) when they are missing.
-- Line endings: keep `*.sh` and the `claude/scripts/*` files LF (`git config core.autocrlf input` recommended).
-- Paths with spaces work, but prefer project dirs without them for the job-queue/worktree tooling.
+Then inside Claude Code, `/plugin` installs **ponytail** and **shunt** from their marketplaces (both are in `settings.json` already). Ponytail specifics on Windows:
+
+- Its hooks are Node one-liners → **node is the requirement** (Step 1).
+- Its statusline has a **native PowerShell variant** (`ponytail-statusline.ps1`) — the bash one also works through Git Bash.
+- Config lives at **`%APPDATA%\ponytail\config.json`** instead of `~/.config/ponytail/config.json`.
+- The mode flag is `%USERPROFILE%\.claude\.ponytail-active`, same as Linux.
+
+### Step 5 — optional infrastructure
+
+| Thing | Windows status |
+| --- | --- |
+| Headroom Docker stack | Docker Desktop; same compose file. Or skip it — the `hr-strip-shim.py` runs on bare Python 3 anywhere |
+| `cc-local` MCP (job queue) | Pure Python over SSH — works if you have an SSH client + the server keys |
+| Ollama / local models | `winget install Ollama.Ollama`; native Windows support |
+| Sandbox-dependent guards (`rm-guard`) | **Not supported natively** — run those projects in WSL 2 |
+| `notify` hook | No `notify-send`/`dbus-send` on Windows; it falls back to the terminal bell. Swap in a PowerShell toast if you care |
+
+### Windows gotchas
+
+- **Run `install.sh` from Git Bash**, not CMD/PowerShell.
+- **Line endings**: keep `*.sh` and `claude/scripts/*` LF — `git config core.autocrlf input` recommended.
+- **Paths with spaces** work, but prefer project dirs without them for worktree/job-queue tooling.
+- **`~` means `%USERPROFILE%`** — `~/.claude` = `C:\Users\you\.claude`. Everything (settings, backups, projects) lands there.
+- **PowerShell vs CMD install commands differ**: `irm ... | iex` is PowerShell; `curl -fsSL ... -o install.cmd && install.cmd` is CMD. `&&` is not a valid separator in PowerShell 5.

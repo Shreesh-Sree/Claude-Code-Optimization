@@ -64,29 +64,27 @@ chmod +x install.sh
 
 ### Windows
 
-Run everything from **Git Bash** (bundled with Git for Windows / Claude Code) — no WSL needed:
+Claude Code runs natively on Windows 10 1809+ — no WSL required. From **PowerShell**:
 
 ```powershell
+winget install Anthropic.ClaudeCode   # Claude Code
+winget install Git.Git                # Git Bash - the Bash tool and every hook need it
+winget install OpenJS.NodeJS.LTS      # ponytail hooks are `node -e`; ccusage needs node
+winget install jqlang.jq              # every hook parses JSON with jq
+winget install BurntSushi.ripgrep.MSVC
+winget install rtk-ai.rtk             # token-saving output proxy (native hook since v0.37.2)
+npm install -g ccusage                # cost receipts from local session logs
+```
+
+Then from **Git Bash**:
+
+```bash
 git clone https://github.com/Shreesh-Sree/Claude-Code-Optimization.git
 cd Claude-Code-Optimization
 sh install.sh
 ```
 
-Windows prerequisites:
-
-| Tool | Install | Needed for |
-| --- | --- | --- |
-| `jq` | `scoop install jq` or `winget install jqlang.jq` | hooks + statusline (hard requirement) |
-| `ripgrep` | `scoop install ripgrep` / `winget` | targeted reads (`rg -n`) |
-| `rtk` | `cargo install rtk` (or your package manager) | Bash output compression |
-| `ast-grep` | `npm i -g @ast-grep/cli` | structural code search |
-| `gofmt` / `ruff` / `eslint` | your language toolchains | `post-edit-check` quality gate |
-
-Notes for Windows:
-- The statusline and all hook scripts are bash — Claude Code runs them through Git Bash automatically. Ponytail even ships a native PowerShell statusline variant.
-- `~/.claude` resolves to `%USERPROFILE%\.claude`; the installer and backups work the same.
-- Ponytail config lives at `%APPDATA%\ponytail\config.json`.
-- The Headroom Docker proxy stack (optional) works via Docker Desktop; the `hr-strip-shim.py` runs anywhere Python 3 does.
+Quality gates (`gofmt`, `ruff`, `eslint`, `golangci-lint`, `pnpm`) degrade silently when missing — install what your projects use. Two Windows-specific facts: **sandboxing is not supported natively** (use WSL 2 for sandbox-dependent projects), and if Claude Code cannot find Git Bash, set `CLAUDE_CODE_GIT_BASH_PATH` in `settings.json`. The full five-step install list, plugin notes, and gotchas are in [GUIDES.md §12](GUIDES.md#12-windows-support--the-full-install-list).
 
 The installer automatically backs up your existing `~/.claude` files to `~/.claude/backups/` before copying anything.
 
@@ -100,4 +98,6 @@ See **[GUIDES.md](GUIDES.md)** for the full breakdown of:
 - Why tokens blow up in Claude Code (and how to measure yours)
 - Plugin, MCP, and Skills hygiene
 - Daily workflow (`/clear`, `/compact`, `/handoff`, subagents, script-over-chat)
+- Model routing (Opus/Sonnet orchestrate, haiku writes) and the Stop/Notification hooks
+- Measuring the floor, community tools, and the complete Windows install list
 - Code quality enforcement (LSPs, `ponytail`, `shunt`, `rtk`, `ast-grep`)
