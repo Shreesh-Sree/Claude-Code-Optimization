@@ -152,9 +152,6 @@
     }
   },
   "modelSettings": {
-    "hauhaucs/qwen3.8-27b-uncensored-hauhaucs-aggressive-mtp-gguf": {
-      "effortLevel": "medium"
-    },
     "claude-haiku-5-5": {
       "effortLevel": "low"
     },

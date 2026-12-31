@@ -25,7 +25,7 @@ Ongoing savings (Headroom proxy, lifetime): **6,883 requests proxied, 20.3M toke
 - **[`claude/settings.json`](claude/settings.json)** — Core tuning:
   - `ENABLE_CLAUDEAI_MCP_SERVERS=false`: Stops syncing web `claude.ai` MCP connectors (e.g., Adobe, Cowork SaaS tools) into CLI sessions.
   - `ENABLE_TOOL_SEARCH=true`: Defers MCP tool JSON schemas so they load on demand via `ToolSearch` instead of every turn.
-  - `CLAUDE_CODE_SUBAGENT_MODEL=haiku`: Routes built-in `Explore` / background subagents to Haiku instead of Sonnet/Opus (~5–10x cheaper subagent searches).
+  - `CLAUDE_CODE_SUBAGENT_MODEL=haiku` + `CLAUDE_CODE_SUBAGENT_EFFORT=low`: Routes built-in `Explore` / background subagents to Haiku instead of Sonnet/Opus (~5–10x cheaper subagent searches).
   - `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1`: Disables non-essential telemetry/feature-flag network traffic.
   - `CLAUDE_AUTOCOMPACT_PCT_OVERRIDE=60`: Triggers compaction at 60% context to prevent context rot and runaway per-turn cache costs.
   - `SHUNT_MIN_LINES=250`: Blocks accidental full-file dumps over 250 lines.
@@ -44,7 +44,7 @@ Ongoing savings (Headroom proxy, lifetime): **6,883 requests proxied, 20.3M toke
 - **[`claude/commands/`](claude/commands/)** — `/handoff` (clean session reset), `/supervise` (frontier review/hardening over worker diffs), and `/clone-website`.
 - **Plugins enabled by default**: [`ponytail`](https://github.com/DietrichGebert/ponytail) (lazy senior dev mode: `/ponytail`, `/ponytail-review`, `/ponytail-audit`, `/ponytail-debt`, `/ponytail-gain`), [`shunt`](https://github.com/spotify/portal-ai-plugins) (Spotify's large-I/O gate + AiKA delegation), [`tokeneconomizer`](https://github.com/microsoft/TokenEconomizer) (Microsoft's learned repo memory + tool pruning).
 - **[`claude/scripts/`](claude/scripts/)** — `code-skeleton` (85–95% token reduction for file APIs), `claude-local` (run Claude Code on self-hosted Ollama open-weight models at $0 API cost), `post-edit-check` (silent `gofmt`/`ruff` quality gate), `statusline` (live context/cost bar), and `shunt` hook scripts.
-- **[`qwen-worker/`](qwen-worker/)** — Pure Python stdlib CLI + MCP server (`qwen_generate`, `qwen_write_tests`, `qwen_review_diff`, `qwen_list_models`) with `QWEN_MODEL=auto` dynamic model discovery for self-hosted Unsloth/vLLM/OpenAI-compatible endpoints.
+- **Claude-only model routing** — Sonnet/Opus plans *and writes every line of code*; haiku subagents (`doc-researcher`, `test-runner`, `code-builder`) handle bulk scans, test runs, and spec-driven scaffolding. No external worker, no local model in the loop.
 
 ## Quick Start
 
@@ -54,7 +54,7 @@ Ongoing savings (Headroom proxy, lifetime): **6,883 requests proxied, 20.3M toke
 git clone https://github.com/Shreesh-Sree/Claude-Code-Optimization.git
 cd Claude-Code-Optimization
 chmod +x install.sh
-./install.sh
+./install.sh            # add --with-qwen only if you still want the optional worker CLI
 ```
 
 ### Windows

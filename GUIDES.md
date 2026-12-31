@@ -98,20 +98,22 @@ Unlike MCP tools, skill descriptions are listed in the system prompt even when `
 
 ---
 
-## 7. Tiered Model Routing & Open-Weight Hybrid (Bending Spoons Pattern)
+## 7. Model Routing — Claude-Only, Bigger Models Orchestrate
 
-Cutting AI coding spend by 90% while shipping more PRs comes from **routing each task to the cheapest model that can solve it**, and using **frontier models to plan and supervise**:
+Two ways to cut cost: route tasks to cheaper models, or keep one frontier model and make the cheap ones *execute* rather than *decide*. This setup takes the second path.
 
-1. **Tier 1 — Self-Hosted Open-Weight ($0 Claude quota)**:
-   Use [`qwen-worker`](qwen-worker/) (MCP tools `qwen_generate`, `qwen_write_tests`, `qwen_review_diff` inside Claude Code, or the `qwen-worker` CLI) against your Unsloth/vLLM server for code generation, unit tests, boilerplate, and first-pass diff reviews—or [`claude-local`](claude/scripts/claude-local) for standalone Ollama sessions.
-2. **Tier 2 — Fast Cloud Subagents (`haiku`)**:
-   `CLAUDE_CODE_SUBAGENT_MODEL=haiku` + `doc-researcher` / `code-builder` / `test-runner` handle 80% of file exploration, boilerplate scaffolding, and test execution at a fraction of Sonnet/Opus cost.
-3. **Tier 3 — Frontier Supervisor (Sonnet / Opus + `/supervise`)**:
-   Switch to your frontier session and run `/supervise` to review `git diff`, catch security/concurrency bugs, simplify with `code-simplifier`, and verify with `test-runner`.
+1. **Tier 1 — This session (Sonnet/Opus) plans AND writes all code.** Architecture, multi-file debugging, security/concurrency review, migrations, deploys — and the implementation itself. No external worker writes code, no local model in the loop. A hard task gets more thinking here, not a different model.
+2. **Tier 2 — Haiku subagents do the cheap bulk, never design.** `CLAUDE_CODE_SUBAGENT_MODEL=haiku` + `CLAUDE_CODE_SUBAGENT_EFFORT=low`:
+   - `doc-researcher`: reads 10+ files or docs in an isolated context, returns structured bullets and line numbers — *findings, not recommendations*.
+   - `test-runner`: runs targeted tests/linters, returns only failing assertions and diffs.
+   - `code-builder`: executes an exact spec you wrote — scaffolds boilerplate, tests, configs. If the spec is ambiguous it reports back instead of guessing.
+3. **Tier 3 — Refine and review your own output.** `code-simplifier` sharpens recently modified code without changing behavior; `/supervise` reviews a diff for bugs, security holes, and over-engineering.
 
-The routing policy ships as a one-line `UserPromptSubmit`-style injection ([`claude/scripts/routing-directive`](claude/scripts/routing-directive)) so the model never forgets which tier it is in. Escalation rule: two Tier-1 failures, work spanning >3 files, or any security/concurrency involvement goes back to the frontier model.
+The routing policy ships as a one-line injection ([`claude/scripts/routing-directive`](claude/scripts/routing-directive)) so the model never forgets which tier it is in.
 
----
+**Why this beats a mixed-model fleet:** the handoff cost. Briefing a worker, reviewing its diff, and re-running its checks costs more tokens than writing the code yourself — and it loses the context that made the code correct in the first place. Haiku earns its place only where the work is *bulk* (scanning, running, scaffolding from a fixed spec), never where it is *judgment*.
+
+> Previously this repo routed Tier 1 to a self-hosted `qwen-worker` (MCP + CLI against an Unsloth/vLLM endpoint) with `claude-local` for standalone Ollama sessions. Both are gone: Claude-only won on code quality, and the handoff/review overhead ate the price difference.
 
 ## 8. Proxy-Level Savings (Headroom)
 
@@ -207,7 +209,6 @@ Everything in this stack runs on Windows 11 through **Git Bash** (bundled with G
 | `settings.json`, `CLAUDE.md`, `AGENTS.md`, skills, plugins | Identical — `~/.claude` = `%USERPROFILE%\.claude` |
 | Hooks (`post-edit-check`, `shunt-check-*`, `rtk`) | Run under Git Bash; need `jq` (`scoop install jq`) |
 | `statusline` | Bash script runs via Git Bash; Ponytail also ships a native PowerShell variant |
-| `qwen-worker` (CLI + MCP) | Pure Python stdlib — runs anywhere Python 3.12+ does |
 | `hr-strip-shim.py` | Pure stdlib Python — runs anywhere |
 | Headroom Docker stack | Docker Desktop; same compose file |
 | Ponytail config | `%APPDATA%\ponytail\config.json` instead of `~/.config/ponytail/` |

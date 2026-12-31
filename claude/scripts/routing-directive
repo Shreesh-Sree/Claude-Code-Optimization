@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Injects the strict model-routing policy (Bending Spoons harness pattern)
-# into every user prompt. Keep to one line — this costs tokens per turn.
+# Injects the Claude-only routing policy into every user prompt.
+# Keep to one line — this costs tokens per turn.
 cat <<'EOF'
-[ROUTING POLICY] Tier 1 = qwen-worker MCP (qwen_generate, qwen_write_tests, qwen_review_diff): delegate boilerplate, CRUD, unit tests, docstrings, isolated refactors, first-pass diff reviews — never hand-write these in the main loop. Tier 2 = haiku subagents: bulk scans, test runs. Tier 3 = main model: architecture, multi-file debugging, security/concurrency review, supervising Tier 1 output. Every Tier 1 result must pass qwen_review_diff (or manual review) before use; escalate to Tier 3 after two Tier 1 failures, work spanning >3 files, or any security/concurrency involvement.
+[ROUTING POLICY] Claude-only. Tier 1 = this session (Sonnet/Opus): plans AND writes all code, plus architecture, multi-file debugging, security/concurrency, migrations, deploys. Tier 2 = haiku subagents (doc-researcher, test-runner, code-builder): bulk multi-file scans, test/lint runs, scaffolding from an exact spec — they return findings and diffs, never design decisions. Tier 3 = code-simplifier and /supervise: refine and review Tier 1's own output. Escalate effort within this session, not to another model.
 EOF

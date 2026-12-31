@@ -44,6 +44,8 @@ done
 echo "Backed up previous files to: $BACKUP_DIR"
 
 if [ "$WITH_QWEN" = true ]; then
+  # Optional legacy worker CLI. The default routing is Claude-only: Sonnet/Opus
+  # plans and writes all code, haiku subagents do bulk scans/tests/scaffolding.
   QWEN_SHARE="$HOME/.local/share/qwen-worker"
   QWEN_BIN="$HOME/.local/bin"
   QWEN_CFG="$HOME/.config/qwen-worker"
