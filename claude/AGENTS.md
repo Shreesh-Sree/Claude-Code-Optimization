@@ -5,18 +5,6 @@
 
 ---
 
-## 1. Developer Profile & Architecture Mindset
-
-- **Developer**: Sreesanth R ([@Shreesh-Sree](https://github.com/Shreesh-Sree))
-- **Core Domain**: High-throughput distributed backends, code execution sandboxes, real-time queues, security engineering, and cloud-native Kubernetes orchestration.
-- **Notable Projects**:
-  - **AetherCode**: Distributed coding assessment engine running 11 Go microservices, Casbin authorization (5s HMAC capabilities), and schema-isolated PostgreSQL with Row-Level Security.
-  - **AetherCode Execution Engine**: Distributed code judge processing 60k+ submissions/month over Redis Streams and Server-Sent Events (zero job loss at 5k concurrent connections).
-  - **LearnHouse (St. Joseph's Edition)**: Multi-tenant LMS maintainer powering 10,000+ active students with Safe Exam Browser (SEB) header-hash verification.
-  - **Security Research**: Disclosed critical CVEs (CVSS 8.6 & 9.6) in assessment platforms; AppSec & VAPT practitioner.
-
----
-
 ## 2. Universal Non-Negotiable Directives
 
 1. **Zero AI Slop**:
@@ -63,19 +51,11 @@
 - **Observability**: Structured JSON logging, Prometheus metrics endpoints, and OpenTelemetry trace propagation.
 
 ---
+## 4. Local Machine Environment
 
-## 4. Local Machine Environment Details
-
-When generating shell commands, debugging scripts, or file paths, target this workstation:
-- **Operating System**: NixOS (x86_64) on the workstation; install packages through Nix, not apt. On Windows: Windows 11 with Git Bash / PowerShell 7 (`winget`/`scoop` for packages); the optimization stack (settings, hooks, skills, plugins) is identical — only the shell-dependent scripts differ
-- **Shell**: Bash & Zsh with Starship prompt, `zoxide` (`z <dir>`), `direnv`, and `lazygit`; PowerShell 7 on Windows
-- **Modern CLI Tools Available**:
-  - Search & Discovery: `ripgrep` (`rg`), `fd`, `broot`, `fzf`
-  - HTTP & API Debugging: `httpie` (`http`), `posting` (TUI client), `grpcurl`, `mitmproxy`
-  - System Telemetry: `btop`, `ncdu`, `hyperfine` (benchmarking), `nmap`
-  - Databases: Native `psql` (PostgreSQL 18.6), `redis-cli`, `sqlite3`
-  - Cleaners: Automated root cleanup available at `/usr/local/bin/dev-system-clean` (`cleanup`)
-
+- **OS**: NixOS (x86_64) — install via Nix, not apt. Windows 11 + Git Bash/PowerShell 7 (`winget`/`scoop`) for the Windows box; the stack is identical, only shell-dependent scripts differ.
+- **Shell**: Bash/Zsh (Starship, `zoxide`, `direnv`, `lazygit`); PowerShell 7 on Windows.
+- **Tools**: `rg`, `fd`, `fzf`, `http`, `grpcurl`, `psql`, `redis-cli`, `k9s`, `hyperfine`, `act`, `air`.
 ---
 
 ## 5. Agent Workflow & Execution Strategy
@@ -85,10 +65,6 @@ When generating shell commands, debugging scripts, or file paths, target this wo
 3. **Verify Locally**: Before concluding any task, test code compilation, run linters (`golangci-lint`, `ruff`, `eslint`), and verify with unit tests.
 
 ---
-
-
----
-
 ## 6. Radical Code Minimization & Anti-Bloat
 - **Occam's Razor (Minimal Lines Possible)**: Implement every function, handler, or algorithm in the absolute minimum lines possible without sacrificing readability, correctness, or idiomatic style. Avoid gratuitous verbosity.
 - **Ban Over-Engineering**: Avoid gratuitous factory layers, premature indirection, single-use interfaces, and speculative design patterns.

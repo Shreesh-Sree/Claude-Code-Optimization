@@ -125,7 +125,49 @@ The stopgap shim ([`claude/scripts/hr-strip-shim.py`](claude/scripts/hr-strip-sh
 
 ---
 
-## 9. Windows Support
+## 9. Measuring the Floor (Find Your Real Cost)
+
+Most token advice is folklore. Measure it. The method:
+
+1. **Bust the cache every run.** A repeated prompt is served from `cache_read`, so `total_input` looks flat and tells you nothing. Send a random prompt each time and read `cache_creation_input_tokens` — that is the true fresh-start cost.
+2. **Move one component out, re-measure.** Rename `~/.claude/skills`, or one `.md` file, or flip one `enabledPlugins` entry to `false`, run the probe, move it back. The delta is that component's marginal cost per turn.
+3. **Compare against the bare floor.** With no `CLAUDE.md`/`AGENTS.md`/skills, whatever remains is the system prompt + built-in tools + enabled plugins + MCP schemas. That is your irreducible minimum; everything above it is a choice.
+
+```bash
+probe() {
+  claude -p "ok-$RANDOM$RANDOM" --output-format json 
+  | python3 -c 'import sys,json;u=json.load(sys.stdin)["usage"];print(u["input_tokens"]+u["cache_creation_input_tokens"]+u["cache_read_input_tokens"], "create=", u["cache_creation_input_tokens"])'
+}
+```
+
+Measured on this setup (tokens/turn, cache-busted):
+
+| Component | Marginal cost | Decision |
+| --- | ---: | --- |
+| Bare floor (system prompt + built-ins + plugins + MCP) | 27,743 | irreducible |
+| `AGENTS.md` at 6.3KB | 2,619 | **slimmed to 5KB** (profile → `AGENTS-PROFILE.md`) |
+| `CLAUDE.md` at 2.7KB | 1,280 | **slimmed to 2.1KB** |
+| `cloudflare` plugin (6 skills) | 2,294 | **disabled** |
+| `ponytail` plugin | 2,666 | kept (the persona is the point) |
+| caveman loose files (`registry.json`, `.mjs`, `synced/`) | 4,248 | **archived** |
+| 33 `aws-*`/`golang-*` skills + 12 workflow skills | ~4,500 | **archived** (287 → 3 skills) |
+| `duckduckgo` MCP | ~70 | removed (built-in `WebSearch` covers it) |
+| `headroom` MCP | ~70 | removed (proxy already in-path via `ANTHROPIC_BASE_URL`) |
+| `firecrawl`/`playwright`/`chrome-devtools` MCP | ~200 | removed (3 overlapping browser MCPs → 0; add one back per project when needed) |
+| `shunt` plugin | 132 | kept (cheap, hard gate) |
+| `tokeneconomizer` plugin | 324 | kept (learns per repo) |
+| `cc-local` MCP (5 tools) | ~70 | kept (the job queue) |
+
+**Result: 36,277 → 28,839 total input (−20.5%), cache-create 24,864 → 17,414 (−30%), and −51% vs. the original 59,289 baseline.** Tools loaded: 23.
+
+Two lessons that generalize:
+
+- **Plugins and loose files in `~/.claude/skills/` cost more than the skills themselves.** A `registry.json` + engine `.mjs` bundle charged 4.2k tokens while the actual skill bodies were nearly free. Audit what sits in the skills directory, not just the skill count.
+- **Cold start is not where the money is.** The Headroom ledger shows $4,323 saved on 2.06B cache-read tokens against $352 of total input cost. A smaller *stable* prefix mainly buys cheaper cache-writes and slower context rot — worth doing, but do not expect it to halve your bill.
+
+---
+
+## 10. Windows Support
 
 Everything in this stack runs on Windows 11 through **Git Bash** (bundled with Git for Windows); no WSL required.
 

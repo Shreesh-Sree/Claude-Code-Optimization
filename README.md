@@ -8,11 +8,14 @@ Tested on `claude -p "ok" --output-format json`:
 
 | Metric | Before | After | Delta |
 | --- | ---: | ---: | ---: |
-| Cold-start total input | 59,289 | 37,358 | **-37.0%** |
-| Cold-start cost (Sonnet, cached) | $0.1928 | $0.0868 | **-55.0%** |
-| Startup tools loaded | 575 | < 75 (lazy via `ToolSearch`) | **-87%+** |
-| User skill directories | 287 | 50 curated | **-82.6%** |
+| Cold-start total input | 59,289 | 28,839 | **-51.3%** |
+| Cold-start cache-create (true fresh cost) | — | 17,414 | **-30%** in the second pass |
+| Cold-start cost (Sonnet, cached) | $0.1928 | $0.0720 | **-62.7%** |
+| Startup tools loaded | 575 | 23 | **-96%** |
+| User skill directories | 287 | 3 curated | **-99%** |
 | SessionStart hook errors | 1 (`agent-protocols`) | 0 | **Fixed** |
+
+Every number above is measured, not estimated — see [GUIDES.md §9](GUIDES.md#9-measuring-the-floor-find-your-real-cost) for the cache-busted probe method and the per-component cost table.
 
 Ongoing savings (Headroom proxy, lifetime): **6,883 requests proxied, 20.3M tokens saved by compression, $4,323 saved on cache reads** (2.06B cache-read tokens).
 
@@ -25,14 +28,16 @@ Ongoing savings (Headroom proxy, lifetime): **6,883 requests proxied, 20.3M toke
   - `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1`: Disables non-essential telemetry/feature-flag network traffic.
   - `CLAUDE_AUTOCOMPACT_PCT_OVERRIDE=60`: Triggers compaction at 60% context to prevent context rot and runaway per-turn cache costs.
   - `SHUNT_MIN_LINES=250`: Blocks accidental full-file dumps over 250 lines.
-  - **Hooks & Plugins**: `rtk` (`PreToolUse: Bash` output compression), `post-edit-check` (`PostToolUse: Write|Edit` auto-format with `gofmt`/`ruff` and concise lint feedback), `shunt` (file-read guardrails), `ponytail` (YAGNI / stdlib-first / minimal-line discipline), `tokeneconomizer` (learned repo facts + failure-loop guard), `pyright-lsp`, and `gopls-lsp`.
+  - **Hooks & Plugins**: `rtk` (`PreToolUse: Bash` output compression), `post-edit-check` (`PostToolUse: Write|Edit` auto-format with `gofmt`/`ruff` and concise lint feedback), `shunt` (file-read guardrails), `ponytail` (YAGNI / stdlib-first / minimal-line discipline), `tokeneconomizer` (learned repo facts + failure-loop guard).
+  - **Plugins off by default**: `cloudflare` (2.3k tokens for 6 skills you invoke rarely), all LSP plugins, and every `@synced` cowork plugin. Turn one on when a project actually needs it.
   - **`permissions.deny`**: Hard-blocks `Read` on `node_modules`, `dist`, `build`, `.next`, `coverage`, `__pycache__`, `.venv`, lockfiles (`package-lock.json`, `pnpm-lock.yaml`, `yarn.lock`, `uv.lock`, `go.sum`), and `.env*` files.
   - **`statusLine`**: Live `[PONYTAIL]` badge, active model, color-coded context `%`, and session cost.
 - **[`claude/CLAUDE.md`](claude/CLAUDE.md)** — Lean Claude Code directives: targeted reads, script-over-chat for large files/logs, filtered test outputs, subagent delegation, a 3-tier **model routing policy** (frontier for P0/P1 + supervision, local model for everything else, haiku subagents for bulk scans), and compact instructions.
-- **[`claude/AGENTS.md`](claude/AGENTS.md)** — Universal engineering & stack standards (Go 1.26+, Python `uv`/Pydantic v2, TypeScript strict, security/OWASP, minimal code).
+- **[`claude/AGENTS.md`](claude/AGENTS.md)** — Universal engineering & stack standards (Go 1.26+, Python `uv`/Pydantic v2, TypeScript strict, security/OWASP, minimal code). Slimmed to the rules that change behavior.
+- **[`claude/AGENTS-PROFILE.md`](claude/AGENTS-PROFILE.md)** — Developer profile and machine details, split out of `AGENTS.md` so the always-loaded file stays lean. Reference only.
 - **[`claude/RTK.md`](claude/RTK.md)** — Output-compression guidance for `rtk`.
 - **[`claude/.claudeignore`](claude/.claudeignore)** — Context-exclusion list: media, lockfiles, archives, venvs, caches, and profiling blobs never enter context.
-- **[`claude/scripts/routing-directive`](claude/scripts/routing-directive)** — One-line model-routing policy injected per turn (Bending Spoons harness pattern).
+- **[`claude/scripts/routing-directive`](claude/scripts/routing-directive)** — One-line model-routing policy injected per turn (Bending Spoons harness pattern). Wire it as a `UserPromptSubmit` hook if you want the policy enforced per prompt instead of living in `CLAUDE.md`.
 - **[`claude/scripts/hr-strip-shim.py`](claude/scripts/hr-strip-shim.py)** — Optional local proxy that strips OpenAI-style `reasoning_effort` from Anthropic-bound requests (stopgap for subscription gateways that reject it).
 - **[`claude/agents/`](claude/agents/)** — Specialized lightweight subagents (`doc-researcher` & `test-runner` & `code-builder` on Haiku; `code-simplifier` on Opus).
 - **[`claude/commands/`](claude/commands/)** — `/handoff` (clean session reset), `/supervise` (frontier review/hardening over worker diffs), and `/clone-website`.

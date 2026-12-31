@@ -31,7 +31,6 @@
     "defaultMode": "auto"
   },
   "model": "sonnet",
-  "outputStyle": "Concise",
   "skillOverrides": {
     "aws-cdk": "off",
     "aws-compute": "off",
@@ -105,18 +104,18 @@
   },
   "statusLine": {
     "type": "command",
-    "command": "~/.claude/scripts/statusline",
+    "command": "bash ~/.claude/scripts/statusline",
     "padding": 0
   },
   "enabledPlugins": {
-    "ponytail@ponytail": true,
-    "shunt@portal": true,
-    "tokeneconomizer@tokeneconomizer": true,
     "context7@claude-plugins-official": false,
     "feature-dev@claude-plugins-official": false,
     "typescript-lsp@claude-plugins-official": false,
     "gopls-lsp@claude-plugins-official": false,
     "frontend-design@claude-plugins-official": false,
+    "tokeneconomizer@tokeneconomizer": true,
+    "ponytail@ponytail": true,
+    "shunt@portal": true,
     "elevenlabs@elevenlabs": false,
     "pyright-lsp@claude-plugins-official": false,
     "browser-use@claude-plugins-official": false,
@@ -151,9 +150,15 @@
     "agent-protocols@synced": false,
     "deploy-on-aws@synced": false,
     "ui-ux-pro-max@ui-ux-pro-max-skill": false,
-    "cloudflare@claude-plugins-official": true
+    "cloudflare@claude-plugins-official": false
   },
   "extraKnownMarketplaces": {
+    "tokeneconomizer": {
+      "source": {
+        "source": "git",
+        "url": "https://github.com/microsoft/TokenEconomizer.git"
+      }
+    },
     "ponytail": {
       "source": {
         "source": "github",
@@ -166,16 +171,10 @@
         "repo": "spotify/portal-ai-plugins"
       }
     },
-    "tokeneconomizer": {
-      "source": {
-        "source": "git",
-        "url": "https://github.com/microsoft/TokenEconomizer.git"
-      }
-    },
     "elevenlabs": {
       "source": {
-        "source": "git",
-        "url": "https://github.com/elevenlabs/elevenlabs-plugin"
+        "source": "github",
+        "repo": "elevenlabs/plugin"
       }
     },
     "ui-ux-pro-max-skill": {
@@ -205,6 +204,12 @@
       "effortLevel": "medium"
     }
   },
+  "voice": {
+    "enabled": true,
+    "mode": "hold"
+  },
+  "timeFormat": "12-hour",
   "skipDangerousModePermissionPrompt": true,
-  "theme": "dark"
+  "theme": "dark",
+  "voiceEnabled": true
 }

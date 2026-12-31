@@ -18,7 +18,7 @@ backup_and_copy() {
   cp -a "$src" "$dst"
 }
 
-for f in CLAUDE.md AGENTS.md RTK.md settings.json; do
+for f in CLAUDE.md AGENTS.md AGENTS-PROFILE.md RTK.md settings.json; do
   backup_and_copy "$REPO_DIR/claude/$f" "$CLAUDE_DIR/$f"
 done
 
