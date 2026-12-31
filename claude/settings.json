@@ -121,6 +121,17 @@
           }
         ]
       }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash ~/.claude/scripts/stop-check",
+            "timeout": 60
+          }
+        ]
+      }
     ]
   },
   "statusLine": {
@@ -183,6 +194,9 @@
     },
     "claude-sonnet-5-6": {
       "effortLevel": "medium"
+    },
+    "claude-haiku-5-6": {
+      "effortLevel": "low"
     }
   },
   "voice": {

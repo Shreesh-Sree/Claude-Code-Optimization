@@ -1,0 +1,36 @@
+#!/usr/bin/env bash
+# Stop hook: run the repo's own check when one is obvious, and send Claude back
+# on failure. Silent (empty output) when there is nothing to check or it passes,
+# so a clean stop costs zero tokens.
+set -uo pipefail
+
+input=$(cat)
+cwd=$(echo "$input" | jq -r '.cwd // empty')
+[ -n "$cwd" ] && [ -d "$cwd" ] || { echo '{}'; exit 0; }
+cd "$cwd" || { echo '{}'; exit 0; }
+
+# Only fire on a git repo with a Makefile or package.json - i.e. a real project.
+if [ ! -f Makefile ] && [ ! -f package.json ] && [ ! -f pyproject.toml ]; then
+  echo '{}'; exit 0
+fi
+
+out=""
+if [ -f Makefile ] && make -n lint >/dev/null 2>&1; then
+  out=$(make lint 2>&1 | tail -n 25)
+elif [ -f package.json ] && command -v pnpm >/dev/null 2>&1; then
+  out=$(pnpm tsc --noEmit 2>&1 | tail -n 25)
+elif [ -f pyproject.toml ] && command -v ruff >/dev/null 2>&1; then
+  out=$(ruff check --output-format=concise . 2>&1 | tail -n 25)
+fi
+
+[ -z "$out" ] && { echo '{}'; exit 0; }
+# Only complain when the output actually names a problem. A clean run, a missing
+# optional tool, or an empty result all stop silently.
+echo "$out" | grep -qiE "error|failed|✗|not found" || { echo '{}'; exit 0; }
+echo "$out" | grep -qiE "ERR_PNPM|command not found|No such file" && { echo '{}'; exit 0; }
+
+jq -n --arg msg "Check failed before stopping:
+$out" '{
+  decision: "block",
+  reason: $msg
+}'

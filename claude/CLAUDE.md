@@ -19,6 +19,7 @@
 
 ## Code Quality & Verification
 - Follow `AGENTS.md` stack standards. Verify before done: LSP diagnostics (`pyright`/`gopls`) plus targeted tests and linters (`golangci-lint`, `ruff`, `eslint`) on changed files.
+- **`/goal "<condition>"`** for anything multi-step: a separate model checks the condition after every turn and Claude keeps going until it is met. Cheaper than you re-prompting. Pair it with the repo's own check command so the condition is machine-testable.
 - **Response Style**: Direct, action-oriented, no preamble or recap. Show targeted diffs, never full unmodified files.
 
 # Compact instructions

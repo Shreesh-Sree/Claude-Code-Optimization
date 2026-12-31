@@ -321,6 +321,50 @@ For grunt work there is a step below `/effort low`: `MAX_THINKING_TOKENS=0 claud
 
 ---
 
+### The `Stop` hook: give Claude a check it cannot skip
+
+> *"Claude stops when the work looks done. If it has nothing to run that tells it whether the work actually **is** done, 'looks done' is all it has to go on."*
+
+A `Stop` hook closes that loop deterministically — the harness runs your check and sends Claude back on failure, no matter what the model concluded:
+
+```json
+"hooks": { "Stop": [ { "hooks": [ { "type": "command",
+  "command": "bash ~/.claude/scripts/stop-check", "timeout": 60 } ] } ] }
+```
+
+The script's job is to be **silent on success** — `{}` costs zero tokens, so a clean stop is free. It picks the repo's own check (`make lint`, `pnpm tsc --noEmit`, `ruff check`), tails the output, and only blocks when the output actually names a problem. Two guards that matter:
+
+- **A missing optional tool is not a failure.** `ERR_PNPM` / `command not found` must exit silently, or every project without `tsc` installed gets blocked forever.
+- **No project file, no check.** Bail out immediately when there is no `Makefile`, `package.json`, or `pyproject.toml`.
+
+This is the deterministic half of *"give Claude a check to run"* — the other half is `/goal "<condition>"`, where a separate model checks the condition after every turn and Claude keeps going until it is met. Use `/goal` for multi-step work you want to walk away from; use the `Stop` hook for the one check that must always pass.
+
+### Auto memory: keep `MEMORY.md` under 200 lines
+
+Auto memory writes an index (`MEMORY.md`, one line per topic) plus one file per topic, loaded up to **200 lines / 25KB**. Claude Code warns at startup when it exceeds that, and silently truncates beyond it.
+
+The trap is not size — it is **staleness**. A memory index that still says *"cc-local writes all code; model OFF"* after you removed the worker will steer every session wrong. Audit the index after any routing or tooling change; the fix is one line per stale entry, not a rewrite.
+
+### Model and effort on 5.6
+
+Opus 5.6 and Sonnet 5.6 ship with **1M context** ($4/$20 and $2/$10 per Mtok). Two things changed with them:
+
+- **Effort now starts at `medium`** on 5.6, and a level or auto-compact window saved for 5.5 **does not carry over**. Set it again with `/effort` or `/autocompact`.
+- Keep `modelSettings` entries for *every* model family you use, including haiku — the workforce should stay at `low` explicitly:
+
+```json
+"modelSettings": {
+  "claude-haiku-5-5": { "effortLevel": "low" },
+  "claude-haiku-5-6": { "effortLevel": "low" },
+  "claude-sonnet-5-6": { "effortLevel": "medium" },
+  "claude-opus-5-6": { "effortLevel": "medium" }
+}
+```
+
+Remember the cache rule: **each model and each effort level has its own cache.** Pick both at the start of a session.
+
+---
+
 ## 11. Windows Support
 
 Everything in this stack runs on Windows 11 through **Git Bash** (bundled with Git for Windows); no WSL required.
