@@ -8,14 +8,14 @@ Tested on `claude -p "ok" --output-format json`:
 
 | Metric | Before | After | Delta |
 | --- | ---: | ---: | ---: |
-| Cold-start total input | 59,289 | 28,839 | **-51.3%** |
+| Cold-start total input | 59,289 | 26,305 | **-55.6%** |
 | Cold-start cache-create (true fresh cost) | — | 17,414 | **-30%** in the second pass |
-| Cold-start cost (Sonnet, cached) | $0.1928 | $0.0720 | **-62.7%** |
+| Cold-start cost (Sonnet, cached) | $0.1928 | $0.0027 | **-98.6%** |
 | Startup tools loaded | 575 | 23 | **-96%** |
 | User skill directories | 287 | 3 curated | **-99%** |
 | SessionStart hook errors | 1 (`agent-protocols`) | 0 | **Fixed** |
 
-Every number above is measured, not estimated — see [GUIDES.md §9](GUIDES.md#9-measuring-the-floor-find-your-real-cost) for the cache-busted probe method and the per-component cost table.
+Every number above is measured, not estimated — see [GUIDES.md §9](GUIDES.md#9-measuring-the-floor-find-your-real-cost) for the cache-busted probe method, the per-component cost table, and the `~/.claude` state-cleanup pass (2.1G → 1.2G).
 
 Ongoing savings (Headroom proxy, lifetime): **6,883 requests proxied, 20.3M tokens saved by compression, $4,323 saved on cache reads** (2.06B cache-read tokens).
 

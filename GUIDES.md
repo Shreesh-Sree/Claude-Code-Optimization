@@ -160,6 +160,23 @@ Measured on this setup (tokens/turn, cache-busted):
 
 **Result: 36,277 → 28,839 total input (−20.5%), cache-create 24,864 → 17,414 (−30%), and −51% vs. the original 59,289 baseline.** Tools loaded: 23.
 
+A follow-up pass found 30 more tokens to cut: `enabledPlugins` entries pointing at plugins whose directories had been deleted (the `@synced` cowork set, `ui-ux-pro-max`) were still being resolved at startup. Removing the dangling entries took cold start to **26,305 (−55.6% vs. baseline)**. Lesson: **prune the plugin list when you delete a plugin directory** — a disabled-but-listed plugin is not free.
+
+### Keep `~/.claude` itself clean
+
+State accumulates fast and slows `--resume` and plugin scans without costing a single token:
+
+| What | Found | Action |
+| --- | ---: | --- |
+| Marketplaces installed but never enabled (`brag`) | 113M | remove from `known_marketplaces.json` + `installed_plugins.json` |
+| Plugin caches for disabled plugins (`vercel` 173M, `ui-ux-pro-max` 58M) | 231M | delete; re-downloads when enabled |
+| `plugins/synced/` (all `@synced` plugins disabled) | 73M | delete, plus the dangling `enabledPlugins` entries |
+| Temp project session dirs (subagent judges, eval sandboxes) | 126 dirs | archive |
+| Big session `.jsonl` logs (>5M, archived) | 902M | gzip → 429M |
+| Dead project entries in `.claude.json` | 18 | prune |
+
+`~/.claude`: **2.1G → 1.2G**. Gzipping archived session logs is safe — only recent sessions are read plain.
+
 Two lessons that generalize:
 
 - **Plugins and loose files in `~/.claude/skills/` cost more than the skills themselves.** A `registry.json` + engine `.mjs` bundle charged 4.2k tokens while the actual skill bodies were nearly free. Audit what sits in the skills directory, not just the skill count.
