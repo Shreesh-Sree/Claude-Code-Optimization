@@ -44,7 +44,7 @@ Ongoing savings (Headroom proxy, lifetime): **6,883 requests proxied, 20.3M toke
 - **[`claude/commands/`](claude/commands/)** — `/handoff` (clean session reset), `/supervise` (frontier review/hardening over worker diffs), and `/clone-website`.
 - **Plugins enabled by default**: [`ponytail`](https://github.com/DietrichGebert/ponytail) (lazy senior dev mode: `/ponytail`, `/ponytail-review`, `/ponytail-audit`, `/ponytail-debt`, `/ponytail-gain`), [`shunt`](https://github.com/spotify/portal-ai-plugins) (Spotify's large-I/O gate + AiKA delegation), [`tokeneconomizer`](https://github.com/microsoft/TokenEconomizer) (Microsoft's learned repo memory + tool pruning).
 - **[`claude/scripts/`](claude/scripts/)** — `code-skeleton` (85–95% token reduction for file APIs), `post-edit-check` (silent `gofmt`/`ruff` quality gate), `statusline` (live context/cost bar), `routing-directive` (the Claude-only routing policy injector), `hr-strip-shim.py` (optional `reasoning_effort` stripper), and the `shunt` hook scripts.
-- **Claude-only model routing** — Sonnet/Opus plans *and writes every line of code*; haiku subagents (`doc-researcher`, `test-runner`, `code-builder`) handle bulk scans, test runs, and spec-driven scaffolding. No external worker, no local model in the loop.
+- **Claude-only model routing — Opus/Sonnet orchestrate, haiku works** — the frontier session plans, decomposes, writes exact specs, and reviews every diff; it never hand-writes implementation. Haiku does all the jobs: `code-builder` writes the code (features, boilerplate, tests, docstrings, refactors), `doc-researcher` runs bulk scans, `test-runner` runs checks. No external worker, no local model in the loop.
 
 ## Quick Start
 
@@ -54,7 +54,7 @@ Ongoing savings (Headroom proxy, lifetime): **6,883 requests proxied, 20.3M toke
 git clone https://github.com/Shreesh-Sree/Claude-Code-Optimization.git
 cd Claude-Code-Optimization
 chmod +x install.sh
-./install.sh            # add --with-qwen only if you still want the optional worker CLI
+./install.sh
 ```
 
 ### Windows

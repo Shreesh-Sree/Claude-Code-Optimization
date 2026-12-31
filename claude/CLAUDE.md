@@ -9,11 +9,11 @@
 - **Skeletons**: `repomix --compress --include '<glob>'` for multi-file interfaces; `graphify path`/`explain` where `graphify-out/` exists.
 - **Session Hygiene**: `/compact` with a focus prompt, or `/handoff` + `/clear`, when a task ends. Browser testing in its own session; read page text, screenshot only when layout matters.
 
-## Model Routing (Claude-only)
-- **This session (Sonnet/Opus) plans AND writes every line of code.** No external worker writes code; no local model. Architecture, multi-file debugging, security/concurrency, migrations, deploys — and the implementation itself.
-- **Haiku subagents do the cheap bulk, never design**: broad multi-file scans (`doc-researcher`), test/lint runs (`test-runner`), and scaffolding from an exact spec you wrote (`code-builder`). They return findings and diffs, not decisions.
-- **Supervision**: `code-simplifier` refines your own recent code without changing behavior; `/supervise` reviews a diff for bugs, security, and over-engineering.
-- **Escalate effort, not models**: a hard task gets more thinking from this session, not a different model.
+## Model Routing (Claude-only: Opus/Sonnet orchestrate, Haiku works)
+- **This session (Opus/Sonnet) is the orchestrator**: plans, decomposes, writes the exact specs, reviews every diff, and decides. It does NOT hand-write implementation — it briefs.
+- **Haiku does all the jobs**: writing the code, boilerplate, tests, docstrings, refactors, config. Delegate via the `code-builder` agent (give it: files, the change, the acceptance check) or `claude -p "<spec>" --permission-mode acceptEdits` from the repo directory. Haiku cannot run commands, so you run the tests.
+- **Haiku also runs the bulk work**: multi-file scans (`doc-researcher`), test/lint runs (`test-runner`).
+- **Orchestrator duties**: read the worker's diff, run the checks, `/supervise` for bugs/security/over-engineering, `code-simplifier` to refine. In a git repo with uncommitted work, give the worker its own worktree. If haiku's work fails twice, write it yourself and say so.
 
 ## Code Quality & Verification
 - Follow `AGENTS.md` stack standards. Verify before done: LSP diagnostics (`pyright`/`gopls`) plus targeted tests and linters (`golangci-lint`, `ruff`, `eslint`) on changed files.

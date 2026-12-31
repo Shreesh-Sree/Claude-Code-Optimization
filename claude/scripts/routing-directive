@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Injects the Claude-only routing policy into every user prompt.
+# Injects the Claude-only orchestration policy into every user prompt.
 # Keep to one line — this costs tokens per turn.
 cat <<'EOF'
-[ROUTING POLICY] Claude-only. Tier 1 = this session (Sonnet/Opus): plans AND writes all code, plus architecture, multi-file debugging, security/concurrency, migrations, deploys. Tier 2 = haiku subagents (doc-researcher, test-runner, code-builder): bulk multi-file scans, test/lint runs, scaffolding from an exact spec — they return findings and diffs, never design decisions. Tier 3 = code-simplifier and /supervise: refine and review Tier 1's own output. Escalate effort within this session, not to another model.
+[ROUTING POLICY] Claude-only. Tier 1 = this session (Opus/Sonnet) ORCHESTRATES: plans, decomposes, writes exact specs, reviews every diff, decides — never hand-writes implementation. Tier 2 = haiku DOES ALL THE JOBS: writes the code, boilerplate, tests, docstrings, refactors, config (via code-builder with files + change + acceptance check), plus bulk scans (doc-researcher) and test/lint runs (test-runner); haiku cannot run commands, so Tier 1 runs the checks. Tier 3 = code-simplifier and /supervise refine and review Tier 2's output. If haiku fails twice on a task, Tier 1 writes it itself and says so.
 EOF

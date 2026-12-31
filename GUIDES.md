@@ -98,22 +98,25 @@ Unlike MCP tools, skill descriptions are listed in the system prompt even when `
 
 ---
 
-## 7. Model Routing — Claude-Only, Bigger Models Orchestrate
+## 7. Model Routing — Opus/Sonnet Orchestrate, Haiku Works
 
-Two ways to cut cost: route tasks to cheaper models, or keep one frontier model and make the cheap ones *execute* rather than *decide*. This setup takes the second path.
+One frontier session plans; a haiku workforce executes. The frontier model never hand-writes implementation — it briefs, reviews, and decides.
 
-1. **Tier 1 — This session (Sonnet/Opus) plans AND writes all code.** Architecture, multi-file debugging, security/concurrency review, migrations, deploys — and the implementation itself. No external worker writes code, no local model in the loop. A hard task gets more thinking here, not a different model.
-2. **Tier 2 — Haiku subagents do the cheap bulk, never design.** `CLAUDE_CODE_SUBAGENT_MODEL=haiku` + `CLAUDE_CODE_SUBAGENT_EFFORT=low`:
-   - `doc-researcher`: reads 10+ files or docs in an isolated context, returns structured bullets and line numbers — *findings, not recommendations*.
-   - `test-runner`: runs targeted tests/linters, returns only failing assertions and diffs.
-   - `code-builder`: executes an exact spec you wrote — scaffolds boilerplate, tests, configs. If the spec is ambiguous it reports back instead of guessing.
-3. **Tier 3 — Refine and review your own output.** `code-simplifier` sharpens recently modified code without changing behavior; `/supervise` reviews a diff for bugs, security holes, and over-engineering.
+1. **Tier 1 — This session (Opus/Sonnet) orchestrates.** Plans, decomposes the task, writes the exact specs, reads every diff, runs the checks, and decides. Implementation is *not* its job.
+2. **Tier 2 — Haiku does all the jobs.** `CLAUDE_CODE_SUBAGENT_MODEL=haiku` + `CLAUDE_CODE_SUBAGENT_EFFORT=low`:
+   - `code-builder` — **the workhorse writer**: implements the orchestrator's specs. Features, boilerplate, tests, docstrings, refactors, config. Full working code, no stubs; reports back only when a spec is genuinely ambiguous.
+   - `doc-researcher` — bulk multi-file scans and doc research. Returns findings and line numbers, *not recommendations* (Tier 1 decides).
+   - `test-runner` — runs targeted tests/linters, returns only failing assertions and diffs.
+   - Standalone: `claude -p "<files, change, acceptance check>" --permission-mode acceptEdits` on a haiku model. It cannot run commands, so Tier 1 runs the tests.
+3. **Tier 3 — Refine and review.** `code-simplifier` sharpens recently modified code without changing behavior; `/supervise` reviews a diff for bugs, security holes, and over-engineering.
 
-The routing policy ships as a one-line injection ([`claude/scripts/routing-directive`](claude/scripts/routing-directive)) so the model never forgets which tier it is in.
+The policy ships as a one-line injection ([`claude/scripts/routing-directive`](claude/scripts/routing-directive)) so the orchestrator never forgets its role.
 
-**Why this beats a mixed-model fleet:** the handoff cost. Briefing a worker, reviewing its diff, and re-running its checks costs more tokens than writing the code yourself — and it loses the context that made the code correct in the first place. Haiku earns its place only where the work is *bulk* (scanning, running, scaffolding from a fixed spec), never where it is *judgment*.
+**Why haiku can be trusted with the writing:** the spec carries the judgment. When Tier 1 writes "change X in file Y, acceptance check Z, match the pattern in W", the remaining work is mechanical — and haiku at low effort does mechanical work for ~5–10x less. The orchestrator's tokens go into the part that actually needs intelligence: decomposition and review.
 
-> Previously this repo routed Tier 1 to a self-hosted `qwen-worker` (MCP + CLI against an Unsloth/vLLM endpoint) with `claude-local` for standalone Ollama sessions. Both are gone: Claude-only won on code quality, and the handoff/review overhead ate the price difference.
+**The escape hatch:** if haiku fails a task twice, Tier 1 writes it itself and says so. Orchestration is a default, not a cage.
+
+> History: this repo first routed Tier 1 to a self-hosted `qwen-worker` (MCP + CLI against an Unsloth/vLLM endpoint), then to "Claude writes everything". Both lost. The worker fleet lost on handoff cost; the write-everything mode lost on price. **Orchestrator + haiku workforce** is the configuration that survived.
 
 ## 8. Proxy-Level Savings (Headroom)
 
