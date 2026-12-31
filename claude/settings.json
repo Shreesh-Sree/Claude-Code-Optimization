@@ -84,11 +84,26 @@
   "hooks": {
     "PreToolUse": [
       {
+        "matcher": "Read",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash ~/.claude/scripts/shunt-check-file-size",
+            "timeout": 5
+          }
+        ]
+      },
+      {
         "matcher": "Bash",
         "hooks": [
           {
             "type": "command",
             "command": "rtk hook claude"
+          },
+          {
+            "type": "command",
+            "command": "bash ~/.claude/scripts/shunt-check-bash-read",
+            "timeout": 5
           }
         ]
       }
@@ -117,9 +132,9 @@
     "typescript-lsp@claude-plugins-official": false,
     "gopls-lsp@claude-plugins-official": false,
     "frontend-design@claude-plugins-official": false,
-    "tokeneconomizer@tokeneconomizer": true,
+    "tokeneconomizer@tokeneconomizer": false,
     "ponytail@ponytail": true,
-    "shunt@portal": true,
+    "shunt@portal": false,
     "elevenlabs@elevenlabs": false,
     "pyright-lsp@claude-plugins-official": false,
     "browser-use@claude-plugins-official": false,

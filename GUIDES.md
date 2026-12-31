@@ -108,7 +108,7 @@ One frontier session plans; a haiku workforce executes. The frontier model never
    - `doc-researcher` — bulk multi-file scans and doc research. Returns findings and line numbers, *not recommendations* (Tier 1 decides).
    - `test-runner` — runs targeted tests/linters, returns only failing assertions and diffs.
    - Standalone: `claude -p "<files, change, acceptance check>" --permission-mode acceptEdits` on a haiku model. It cannot run commands, so Tier 1 runs the tests.
-3. **Tier 3 — Refine and review.** `code-simplifier` sharpens recently modified code without changing behavior; `/supervise` reviews a diff for bugs, security holes, and over-engineering.
+3. **Tier 3 — Refine and review.** `code-simplifier` (also haiku — refining is writing work) sharpens recently modified code without changing behavior; `/supervise` reviews a diff for bugs, security holes, and over-engineering. **All four agents run on haiku**; the frontier session only reads their output and decides.
 
 The policy ships as a one-line injection ([`claude/scripts/routing-directive`](claude/scripts/routing-directive)) so the orchestrator never forgets its role.
 
@@ -195,6 +195,12 @@ Profiling a 506MB session log showed where the bytes actually are:
 | `call-started`, `ai-title`, `last-prompt`, `queue-operation` | 4% | **no** |
 
 Stripping the bookkeeping types cut one log 260MB → 214MB and another 114MB → 90MB with zero loss of conversation. The reason sessions grow so fast: **tool results are re-sent on every turn**, so a long session's log is quadratic in its own length. That is the same fact that makes `cache_read` dominate your bill — and the reason `/clear` beats `/compact` for a genuinely finished task.
+
+### Audit plugins for *dead dependencies*, not just token cost
+
+`shunt` cost only 134 tokens/turn, but its two skills (`bulk-reader`, `code-writer`) delegate to a **Portal CLI that was not installed** — they could never fire. Turning the plugin off and wiring the equivalent hooks directly (`shunt-check-file-size` on `PreToolUse:Read`, `shunt-check-bash-read` on `PreToolUse:Bash`) kept the behavior and dropped the dependency. Same logic for `tokeneconomizer`: 324 tokens/turn for a plugin with **zero folded sessions and zero learned facts** — it had not earned its keep yet.
+
+Rule: for each enabled plugin ask *what does it need to work?* If that dependency is absent, or its measured output is still zero, disable it and inline what you actually use.
 
 Two lessons that generalize:
 
